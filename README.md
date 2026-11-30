@@ -31,6 +31,7 @@ npm install
 node build.mjs          # rebuild index.html
 npm run test:db         # access rules, against a real Postgres (PGlite)
 npm run test:smoke      # every screen renders
+npm run test:intake     # iPad intake: document reading, queue, hand-off to Enroll case
 node build.mjs --mock && python3 test/live_e2e.py   # sign-in, saving and site scoping end to end
 git add -A && git commit -m "..." && git push
 ```

@@ -615,6 +615,81 @@ table.tbl td.mono{font-variant-numeric:tabular-nums;font-size:12.5px}
 .close .cta .go:hover{background:rgba(63,215,167,.12)}
 .close .cta .alt{background:transparent;color:#a9c2c3;border-color:rgba(230,240,239,.26)}
 
+/* ============================ iPad intake ============================ */
+.ik{max-width:1000px;margin:0 auto;padding-bottom:96px}
+.ik .inp,.ik select.inp{font-size:17px;padding:12px 14px;min-height:50px;border-radius:9px}
+.ik textarea.inp{min-height:180px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;line-height:1.5}
+.ik label.f>span,.ik div.f>span.lab{display:block;font-size:13.5px;margin-bottom:7px;color:var(--ink-2);font-weight:500}
+.ik label.f{margin-bottom:16px}
+.ik .btn{min-height:48px;padding:11px 20px;font-size:15.5px;border-radius:10px;display:inline-flex;align-items:center;gap:8px;justify-content:center}
+.ik .btn.sm{min-height:38px;padding:7px 13px;font-size:13.5px}
+.ik .card{padding:20px 22px;margin-bottom:16px}
+.ik h3{margin:0 0 4px;font-size:19px;letter-spacing:-.01em}
+.ik .lead{color:var(--ink-2);font-size:14px;margin:0 0 16px;line-height:1.55}
+.ik .g2{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
+.ik .g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 18px}
+@media (max-width:700px){.ik .g2,.ik .g3{grid-template-columns:1fr}}
+.iksteps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 18px}
+.iksteps button{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 10px;
+  text-align:left;cursor:pointer;color:var(--ink-2);font-size:14px;min-height:62px}
+.iksteps button b{display:block;font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:3px;font-weight:600}
+.iksteps button[aria-current="true"]{border-color:var(--s1);box-shadow:0 0 0 2px color-mix(in srgb,var(--s1) 35%,transparent);color:var(--ink);font-weight:600}
+.iksteps button.done b{color:var(--s1)}
+@media (max-width:560px){.iksteps button{font-size:12.5px;padding:9px 7px}}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{flex:1 1 auto;min-height:50px;min-width:92px;padding:10px 14px;border-radius:10px;cursor:pointer;
+  border:1px solid var(--border);background:var(--surface-2);color:var(--ink);font-size:15.5px}
+.seg button[aria-pressed="true"]{background:var(--s1);border-color:var(--s1);color:#fff;font-weight:600}
+.ik .f.auto .inp,.ik .f.auto .seg button[aria-pressed="true"]{box-shadow:0 0 0 2px color-mix(in srgb,var(--s3) 55%,transparent)}
+.ik .f.auto .inp{background:color-mix(in srgb,var(--s3) 7%,var(--surface-2))}
+.ik .src{font-size:12px;color:var(--s3);margin-top:5px;line-height:1.4}
+.ik .src i{font-style:normal;color:var(--ink-2)}
+.ik .req>span:after{content:' *';color:var(--crit)}
+.drop{border:2px dashed var(--baseline);border-radius:14px;padding:24px;text-align:center;cursor:pointer;
+  background:var(--page);display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--ink-2);font-size:14px}
+.drop:hover,.drop.over{border-color:var(--s1);background:color-mix(in srgb,var(--s1) 6%,var(--page))}
+.drop svg{width:34px;height:34px;color:var(--s1)}
+.drop b{color:var(--ink);font-size:16px}
+.ikbar{position:fixed;left:0;right:0;bottom:0;z-index:40;background:color-mix(in srgb,var(--surface) 92%,transparent);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--border);
+  padding:12px 18px calc(12px + env(safe-area-inset-bottom))}
+.ikbar .in{max-width:1000px;margin:0 auto;display:flex;gap:12px;align-items:center}
+.ikbar .msg{flex:1;font-size:13.5px;color:var(--ink-2);min-width:0}
+@media (min-width:861px){.ikbar{left:216px}}
+body.ikfocus .nav{display:none}
+body.ikfocus .ikbar{left:0}
+body.ikfocus .burger{display:none !important}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.slot{position:relative;border:1px solid var(--border);border-radius:14px;background:var(--surface-2);overflow:hidden;
+  display:flex;flex-direction:column;min-height:210px}
+.slot .pv{flex:1;display:flex;align-items:center;justify-content:center;background:#05121a;min-height:150px;cursor:pointer;
+  color:#7e9a9c;font-size:13.5px;flex-direction:column;gap:8px;padding:10px;text-align:center}
+.slot .pv img{max-width:100%;max-height:200px;object-fit:contain;display:block}
+.slot .pv svg{width:30px;height:30px;color:#3fd7a7}
+.slot.empty .pv{background:var(--page);color:var(--ink-2);border-bottom:1px dashed var(--baseline)}
+.slot.empty .pv svg{color:var(--s1)}
+.slot .ft{padding:10px 12px;display:flex;align-items:center;gap:8px;font-size:13.5px}
+.slot .ft b{flex:1;min-width:0}
+.slot .ft small{display:block;color:var(--muted);font-weight:400;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot .x{background:none;border:1px solid var(--border);border-radius:8px;min-width:38px;min-height:38px;cursor:pointer;color:var(--ink-2);font-size:13px}
+.slot .x:hover{color:var(--crit);border-color:var(--crit)}
+.slot .opt{position:absolute;top:8px;right:8px;background:rgba(0,0,0,.55);color:#fff;font-size:10.5px;padding:2px 7px;border-radius:8px;letter-spacing:.04em}
+.slot .tag{display:inline-block;font-size:10.5px;padding:2px 7px;border-radius:7px;background:color-mix(in srgb,var(--s3) 18%,transparent);color:var(--s3);font-weight:600;margin-top:3px}
+.ikrev{display:grid;grid-template-columns:200px 1fr;gap:9px 16px;font-size:15px}
+.ikrev dt{color:var(--ink-2)}
+.ikrev dd{margin:0;font-weight:550}
+.ikrev dd.miss{color:var(--crit);font-weight:500}
+@media (max-width:600px){.ikrev{grid-template-columns:1fr}.ikrev dd{margin-bottom:8px}}
+.ikq{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--grid);font-size:14.5px}
+.ikq:last-child{border-bottom:0}
+.ikq .who{flex:1;min-width:0}
+.ikq .who small{display:block;color:var(--muted);font-size:12.5px}
+.ikdone{text-align:center;padding:40px 20px}
+.ikdone .big{width:64px;height:64px;border-radius:50%;background:var(--s1);color:#fff;display:inline-flex;align-items:center;justify-content:center;margin-bottom:14px}
+.ikdone .big svg{width:34px;height:34px}
+.ikprog{height:6px;border-radius:3px;background:var(--grid);overflow:hidden;margin-top:10px}
+.ikprog i{display:block;height:100%;background:var(--s3);width:0;transition:width .3s}
+
 /* ============================ mobile ============================ */
 html{-webkit-text-size-adjust:100%}
 /* grid and flex children default to min-width:auto, which lets wide content
@@ -770,6 +845,7 @@ const MCID = c => c.region==='Cervical'? 15 : 12.8;
 const fmt = (v,d=1)=> v==null? '—' : Number(v).toFixed(d);
 const pct = (n,d)=> d? Math.round(100*n/d) : 0;
 const ICON = {
+  tablet:'<svg viewBox="0 0 16 16" fill="none"><rect x="2.5" y="1.8" width="11" height="12.4" rx="1.8" stroke="currentColor" stroke-width="1.5"/><path d="M7 12h2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
   check:'<svg viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3 3 7-7.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   clock:'<svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.2" stroke="currentColor" stroke-width="1.5"/><path d="M8 4.6V8l2.4 1.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
   alert:'<svg viewBox="0 0 16 16" fill="none"><path d="M8 2.2l6 11.4H2L8 2.2z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 6.3v3.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="11.5" r=".95" fill="currentColor"/></svg>',
@@ -3779,6 +3855,7 @@ function renderNew(){
     wrap.append(
       bar,
       el('div',{class:'sect',style:'margin-top:6px'}, el('h2',{},'Enroll a case')),
+      intakeEnrollBanner(),
       collect,
 
       /* ---------------- patient ---------------- */
@@ -4014,7 +4091,7 @@ function renderNew(){
       education:draft.education||null, workType:draft.workType||null,
       consent:{given:draft.consentSigned==='Yes', version:'MPSR-ICF v1.2', date:new Date(),
         imaging:draft.consentImaging==='Yes', industryShare:draft.consentIndustry==='Yes', recontactYears:10},
-      mrn:'•••'+ri(100,999), site:SITES[0], surgeon:draft.doctorInCharge||SURGEONS[0],
+      mrn: draft.mrn || '•••'+ri(100,999), site:(draft.intakeMeta&&draft.intakeMeta.site&&SITES.includes(draft.intakeMeta.site))? draft.intakeMeta.site : SITES[0], surgeon:draft.doctorInCharge||SURGEONS[0],
       age: ageFromDob(draft.dob) ?? ri(32,64),
       /* derived from the detailed answers, so there is one place to enter each fact */
       smoker: draft.tobaccoStatus==='Current',
@@ -4052,9 +4129,13 @@ function renderNew(){
         daysToDecision:null, outcome: draft.priorAuth==='Denied'? '' : (draft.priorAuth? 'Proceeded as planned' : '')},
       periop:{setting:draft.setting||'', dischargeHours:null, sameDay:null, ed30:null, readmit30:null, readmit90:null},
       outsideCare:[],
+      intakeImages: (draft.intakeImages||[]).map(x=>({...x})),
+      contactPrefs: draft.intakeMeta? {textOk:draft.intakeMeta.textOk==='Yes', language:draft.intakeMeta.language||'English'} : null,
+      intake: draft.intakeMeta? {id:draft.intakeId, by:draft.intakeMeta.by, sent:draft.intakeMeta.sent, autoFields:draft.intakeMeta.autoFields} : null,
     };
     nc.access.plannedArthroplasty = isMotionCase(nc);
     logAudit(nc,'Created','record');
+    if(draft.intakeId) intakeQueueRemove(draft.intakeId);
     ALL_CASES.push(nc); applyScope(); draft=null; clearDraftLocal();
     openCase(nc.id);
   }
@@ -6529,12 +6610,686 @@ function renderLogin(){
     el('div',{class:'acctgrid'}, ACCOUNTS.filter(a=>a.scope!=='all').map(card_)));
 }
 
+/* ============================ iPAD INTAKE ============================
+   Front-desk capture for medical assistants on an iPad: read a referral or
+   intake sheet, confirm the patient's details with large touch controls,
+   attach the films, and hand the patient to the surgeon's queue. The surgeon
+   then opens Enroll case with all of this already filled in.
+   In this build the queue lives in this browser, and images stay in this tab.
+   ===================================================================== */
+const ikAppend = (n,...k)=>{ k.flat().forEach(x=>{ if(x!=null && x!==false) n.append(x); }); return n; };
+/* confirm() is blocked in some embedded viewers, so destructive taps ask twice instead */
+function ikTwoTap(btn, action, prompt){
+  if(btn.dataset.armed){ action(); return; }
+  const t=btn.textContent; btn.dataset.armed='1'; btn.textContent=prompt||'Tap again to confirm';
+  setTimeout(()=>{ if(btn.isConnected && btn.dataset.armed){ delete btn.dataset.armed; btn.textContent=t; } }, 3500);
+}
+const INTAKE_CUR_KEY = 'gsasg_intake_current_v1';
+const INTAKE_Q_KEY   = 'gsasg_intake_queue_v1';
+const INTAKE_FILES   = new Map();   /* image id -> {url, file}; never leaves this tab in the demo */
+const INTAKE_REQ = [
+  ['name','Full name'],['dob','Date of birth'],['sexAtBirth','Sex at birth'],
+  ['phone','Mobile phone'],['region','Spine region'],['doctorInCharge','Surgeon'],
+];
+const IK_TIMEPOINTS = ['Pre-op','6 weeks','3 months','6 months','1 year','2 years'];
+const IK_SLOTS = {
+  Cervical:[['ap','AP'],['lat','Neutral lateral'],['flex','Flexion lateral'],['ext','Extension lateral'],
+            ['mri','MRI',true],['other','Other',true]],
+  Lumbar:  [['ap','AP'],['lat','Neutral lateral'],['flex','Flexion lateral'],['ext','Extension lateral'],
+            ['long','Standing full-length',true],['mri','MRI',true],['other','Other',true]],
+};
+const IK_SAMPLE = `NEUROSURGICAL SPINE GROUP — NEW PATIENT REFERRAL
+Date: 11/24/2026
+Patient: Brennan, Daniel James
+DOB: 07/22/1971     Sex: Male     MRN: NSG-204817
+Phone: (310) 555-0147     Email: dbrennan.demo@example.com
+Address: 2210 Ocean Park Blvd, Santa Monica, CA 90405
+Primary insurance: Blue Shield of California PPO
+Referred by: Dr. K. Tanaka (PM&R)
+Vitals: Ht 5'11"   Wt 192 lb   BP 128/82
+Ethnicity: Not Hispanic or Latino     Race: White
+Preferred language: English
+
+Reason for referral: Cervical radiculopathy, C5-C6 and C6-C7, with neck pain.
+HPI: 55-year-old man with 14 months of left arm pain and numbness in the C6 distribution.
+Failed 4 months of physical therapy and two epidural steroid injections.
+MRI 10/2026 shows C5-C6 and C6-C7 foraminal stenosis.`;
+
+let intake = null, intakeStep = 0, intakeUnits = 'us', intakeDocText = '', intakeSent = null, intakeFillMsg = null;
+
+function newIntake(){
+  return {id:'IN-'+Date.now().toString(36).toUpperCase(), created:new Date().toISOString(),
+    by: currentUser? currentUser.name : '', site: SITES[0]||'',
+    name:'', dob:'', sexAtBirth:'', mrn:'', phone:'', email:'', address:'',
+    textOk:'Yes', language:'English',
+    heightCm:'', weightKg:'', ethnicity:'', race:'', payer:'', referrer:'',
+    doctorInCharge: scopedSurgeons()[0]||'', region:'', dx:'', symptomMonths:'',
+    timepoint:'Pre-op', studyDate:'', images:[], docs:[], auto:{}};
+}
+function intakeLoad(){ try{ const s=localStorage.getItem(INTAKE_CUR_KEY); const o=s&&JSON.parse(s); return o&&o.id? o : null; }catch(e){ return null; } }
+function intakeSave(){ try{ localStorage.setItem(INTAKE_CUR_KEY, JSON.stringify(intake)); }catch(e){} }
+function intakeQueue(){ try{ const q=JSON.parse(localStorage.getItem(INTAKE_Q_KEY)||'[]'); return Array.isArray(q)? q : []; }catch(e){ return []; } }
+function intakeQueueSet(q){ try{ localStorage.setItem(INTAKE_Q_KEY, JSON.stringify(q)); }catch(e){} }
+function intakeQueueRemove(id){ intakeQueueSet(intakeQueue().filter(x=>x.id!==id)); }
+function intakeVisibleQueue(){ return intakeQueue().filter(x=>isINI() || !x.site || x.site===currentUser.scope); }
+function intakeMissing(it){ return INTAKE_REQ.filter(([k])=>!(it[k]!=null && String(it[k]).trim()!=='')); }
+
+/* ---------- reading a document ---------- */
+function ikIso(y,mo,d){
+  const ty=new Date().getFullYear();
+  if(!(mo>=1&&mo<=12&&d>=1&&d<=31&&y>1900&&y<=ty)) return null;
+  return `${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+}
+function ikDate(s){
+  s=String(s||'').trim(); let m;
+  if((m=s.match(/^(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})$/))) return ikIso(+m[1],+m[2],+m[3]);
+  if((m=s.match(/^(\d{4})(\d{2})(\d{2})$/))) return ikIso(+m[1],+m[2],+m[3]);
+  if((m=s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/))){
+    let y=+m[3]; if(y<100) y += y>(new Date().getFullYear()%100)? 1900 : 2000;
+    return ikIso(y,+m[1],+m[2]);
+  }
+  const d=new Date(s.replace(/\./g,''));
+  return isNaN(d)? null : ikIso(d.getFullYear(),d.getMonth()+1,d.getDate());
+}
+function ikPayer(s){
+  const x=String(s).toLowerCase();
+  if(/medicare\s+advantage|\bmapd?\b|advantage/.test(x)) return 'Medicare Advantage';
+  if(/medicare/.test(x)) return 'Medicare';
+  if(/medicaid|medi-cal/.test(x)) return 'Medicaid';
+  if(/worker|\bwc\b|work comp/.test(x)) return "Workers' compensation";
+  if(/\bva\b|tricare|veteran/.test(x)) return 'VA / TRICARE';
+  if(/self[- ]?pay|uninsured|\bcash\b/.test(x)) return 'Self-pay';
+  return 'Commercial';
+}
+function ikRace(s){
+  const x=String(s).toLowerCase();
+  if(/more than one|multi|two or more|mixed/.test(x)) return RACE[5];
+  if(/hawaii|pacific/.test(x)) return RACE[3];
+  if(/american indian|alaska/.test(x)) return RACE[0];
+  if(/black|african/.test(x)) return RACE[2];
+  if(/asian/.test(x)) return RACE[1];
+  if(/white|caucasian/.test(x)) return RACE[4];
+  return RACE[6];
+}
+/* Returns {field: {v, src}} for everything it can find. Labelled lines win
+   over free text, and the first match of each field is kept. */
+function ikParse(text){
+  const t=String(text||'').replace(/\r/g,'');
+  const out={}; let m;
+  const put=(k,v,src)=>{ if(v!=null && String(v).trim()!=='' && !(k in out)) out[k]={v:String(v).trim(), src:String(src||'').replace(/\s+/g,' ').trim().slice(0,90)}; };
+  const END='(?=\\s{2,}|\\t|$)';
+  const lab=(re)=>t.match(re);
+
+  if((m=lab(new RegExp('(?:^|\\n)\\s*(?:patient(?:\\s+name)?|name)\\s*[:\\-]\\s*([^\\n]+?)'+END,'im')))){
+    let n=m[1].replace(/\s+(?:DOB|D\.O\.B|Sex|MRN|Age)\b.*$/i,'').trim();
+    if(n.includes(',')){ const [last,...rest]=n.split(','); n=(rest.join(' ').trim()+' '+last.trim()).trim(); }
+    n=n.replace(/\b([A-Z])([A-Z'\-]{1,})\b/g,(x,a,b)=>a+b.toLowerCase());
+    if(/[A-Za-z]/.test(n)) put('name',n,m[0]);
+  }
+  if((m=lab(/\b(?:DOB|D\.O\.B\.?|date\s+of\s+birth|birth\s*date)\s*[:\-]?\s*(\d{1,4}[\/\-.]\d{1,2}[\/\-.]\d{1,4}|[A-Za-z]{3,9}\.?\s+\d{1,2},?\s+\d{4})/i))){
+    const d=ikDate(m[1]); if(d) put('dob',d,m[0]);
+  }
+  if((m=lab(/\b(?:sex|gender)\s*[:\-]\s*(male|female|m|f)\b/i))) put('sexAtBirth',/^m/i.test(m[1])?'Male':'Female',m[0]);
+  else if((m=lab(/\b\d{1,3}[- ](?:year|yr)s?[- ]old\s+(male|female|man|woman|gentleman|lady)\b/i)))
+    put('sexAtBirth',/^(male|man|gentleman)$/i.test(m[1])?'Male':'Female',m[0]);
+  if((m=lab(/\b(?:MRN|medical\s+record\s+(?:no\.?|number|#)|chart\s*(?:no\.?|#|number))\s*[:#\-]?\s*([A-Z0-9][A-Z0-9\-]{3,})/i))) put('mrn',m[1],m[0]);
+  if((m=lab(/\b(?:mobile|cell|phone|tel(?:ephone)?|home\s+phone)\s*[:#\-]?\s*(\(?\d{3}\)?[\s.\-]?\d{3}[\s.\-]?\d{4})\b/i))) put('phone',m[1],m[0]);
+  else {
+    const line=t.split('\n').find(l=>!/fax/i.test(l) && /\(?\b\d{3}\)?[\s.\-]\d{3}[\s.\-]\d{4}\b/.test(l));
+    if(line) put('phone',line.match(/\(?\b\d{3}\)?[\s.\-]\d{3}[\s.\-]\d{4}\b/)[0],line);
+  }
+  if((m=lab(/[A-Z0-9._%+\-]+@[A-Z0-9.\-]+\.[A-Z]{2,}/i))) put('email',m[0],m[0]);
+  if((m=lab(/\baddress\s*[:\-]\s*([^\n]+)/i))) put('address',m[1].trim(),m[0]);
+  if((m=lab(/\b(?:height|ht)\.?\s*[:\-]?\s*(\d)\s*(?:'|’|ft\.?|feet)\s*(\d{1,2})?/i))){
+    const cm=((+m[1])*12+(+(m[2]||0)))*2.54; if(cm>100&&cm<230) put('heightCm',cm.toFixed(1),m[0]);
+  } else if((m=lab(/\b(?:height|ht)\.?\s*[:\-]?\s*(\d{2,3}(?:\.\d+)?)\s*(cm|in(?:ches)?)\b/i))){
+    const cm=/^in/i.test(m[2])? (+m[1])*2.54 : +m[1]; if(cm>100&&cm<230) put('heightCm',cm.toFixed(1),m[0]);
+  }
+  if((m=lab(/\b(?:weight|wt)\.?\s*[:\-]?\s*(\d{2,3}(?:\.\d+)?)\s*(lbs?|pounds|kg)\b/i))){
+    const kg=/^kg/i.test(m[2])? +m[1] : (+m[1])*0.45359237; if(kg>25&&kg<300) put('weightKg',kg.toFixed(1),m[0]);
+  }
+  if((m=lab(new RegExp('\\b(?:primary\\s+)?(?:insurance|payer|carrier)\\s*[:\\-]\\s*([^\\n]+?)'+END,'im')))) put('payer',ikPayer(m[1]),m[0]);
+  if((m=lab(new RegExp('\\b(?:referred\\s+by|referring\\s+(?:physician|provider|doctor|md))\\s*[:\\-]?\\s*([^\\n]+?)'+END,'im')))) put('referrer',m[1],m[0]);
+  if((m=lab(new RegExp('\\bethnicity\\s*[:\\-]\\s*([^\\n]+?)'+END,'im')))){
+    const x=m[1].toLowerCase();
+    put('ethnicity', /not\s+hisp|non[- ]?hisp/.test(x)? ETHNICITY[1] : /hispanic|latin/.test(x)? ETHNICITY[0] : ETHNICITY[2], m[0]);
+  }
+  if((m=lab(new RegExp('\\brace\\s*[:\\-]\\s*([^\\n]+?)'+END,'im')))) put('race',ikRace(m[1]),m[0]);
+  if((m=lab(/\b(?:preferred\s+)?language\s*[:\-]\s*([A-Za-z]+)/i)))
+    put('language', /^eng/i.test(m[1])?'English' : /^(span|esp)/i.test(m[1])?'Spanish':'Other', m[0]);
+  const cer=t.match(/cervical|\bneck\b|myelopath|\bC[2-7]\s*[-–\/]\s*(?:C[3-7]|T1)\b/gi)||[];
+  const lum=t.match(/lumbar|low back|sciatica|\bL[1-5]\s*[-–\/]\s*(?:L[2-5]|S1)\b/gi)||[];
+  if(cer.length||lum.length){
+    const r = cer.length>=lum.length? 'Cervical' : 'Lumbar';
+    put('region', r, 'mentions: '+[...new Set((r==='Cervical'?cer:lum).slice(0,4))].join(', '));
+  }
+  if((m=lab(/\b(?:reason\s+for\s+(?:referral|visit)|diagnos[ie]s|assessment|impression|chief\s+complaint)\s*[:\-]\s*([^\n]+)/i)))
+    put('dx', m[1].trim().replace(/\.$/,'').slice(0,160), m[0]);
+  if((m=lab(/\bsymptom\s+duration\s*[:\-]\s*(\d+(?:\.\d+)?)\s*(weeks?|months?|years?)/i)) ||
+     (m=lab(/\b(\d+(?:\.\d+)?)[- ](weeks?|months?|years?)\s+(?:of|history\s+of)\s+[^.\n]{0,40}?(?:pain|symptom|numbness|weakness|radicul|tingling)/i))){
+    const n=+m[1], u=m[2].toLowerCase();
+    const mo = /^w/.test(u)? Math.max(1,Math.round(n/4.35)) : /^y/.test(u)? Math.round(n*12) : Math.round(n);
+    put('symptomMonths', String(mo), m[0]);
+  }
+  return out;
+}
+/* Put parsed values into the intake. A field the person already typed is kept. */
+function ikApply(found){
+  let filled=0, kept=0;
+  Object.entries(found).forEach(([k,{v,src}])=>{
+    const cur=intake[k];
+    const userTyped = cur!=null && String(cur).trim()!=='' && !intake.auto[k];
+    const isDefault = (k==='language' && cur==='English');
+    if(userTyped && !isDefault){ if(String(cur)!==v) kept++; return; }
+    intake[k]=v; intake.auto[k]=src; filled++;
+  });
+  intakeSave();
+  return {filled, kept};
+}
+
+/* ---------- reading files (libraries load on first use, files stay on the device) ---------- */
+function ikScript(src){
+  return new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=src; s.onload=res;
+    s.onerror=()=>rej(new Error('Could not load '+src.split('/').slice(0,5).join('/'))); document.head.append(s); });
+}
+async function ikOcr(source, onProg){
+  if(!window.Tesseract) await ikScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
+  const r = await window.Tesseract.recognize(source,'eng',{logger:m=>{ if(m.status==='recognizing text' && onProg) onProg(m.progress); }});
+  return r.data.text||'';
+}
+async function ikPdf(file, onProg){
+  const base='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/';
+  const pdfjs = await import(/* webpackIgnore: true */ base+'pdf.min.mjs');
+  pdfjs.GlobalWorkerOptions.workerSrc = base+'pdf.worker.min.mjs';
+  const doc = await pdfjs.getDocument({data:await ikBuf(file)}).promise;
+  let s='';
+  for(let i=1;i<=Math.min(doc.numPages,8);i++){
+    const p=await doc.getPage(i); const c=await p.getTextContent(); let lastY=null;
+    c.items.forEach(it=>{ const y=it.transform[5];
+      if(lastY!==null) s += Math.abs(y-lastY)>2? '\n' : '  ';
+      s += it.str; lastY=y; });
+    s+='\n';
+  }
+  if(s.replace(/\s/g,'').length>=40) return s;
+  /* a scanned PDF has no text layer: render page 1 and read it */
+  const p=await doc.getPage(1); const vp=p.getViewport({scale:2});
+  const cv=document.createElement('canvas'); cv.width=vp.width; cv.height=vp.height;
+  await p.render({canvasContext:cv.getContext('2d'), viewport:vp}).promise;
+  return ikOcr(cv, onProg);
+}
+function ikBuf(blob){
+  if(blob.arrayBuffer) return blob.arrayBuffer();
+  return new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(r.result); r.onerror=()=>rej(r.error); r.readAsArrayBuffer(blob); });
+}
+/* Minimal DICOM header reader: modality, study date and whether a patient
+   name is present. Good enough to label the film; the server does the rest. */
+async function ikDicom(file){
+  const ab = await ikBuf(file.slice(0, Math.min(file.size, 1024*1024)));
+  const dv = new DataView(ab), u8 = new Uint8Array(ab);
+  if(u8.length<136 || String.fromCharCode(u8[128],u8[129],u8[130],u8[131])!=='DICM') return null;
+  const str=(o,l)=>{ let s=''; for(let i=0;i<l && o+i<u8.length;i++) s+=String.fromCharCode(u8[o+i]); return s.replace(/\0/g,'').trim(); };
+  const LONG=['OB','OW','OF','SQ','UT','UN','OD','OL','UC','UR','OV','SV','UV'];
+  const want={'00080020':'studyDate','00080060':'modality','00081030':'studyDesc','00180015':'bodyPart','00100010':'patientName'};
+  const out={}; let off=132, explicit=true, little=true, guard=0;
+  while(off+8<=u8.length && guard++<4000){
+    const meta = dv.getUint16(off,true)===0x0002;
+    const le = meta||little, ex = meta||explicit;
+    const g=dv.getUint16(off,le), e=dv.getUint16(off+2,le);
+    const tag=g.toString(16).padStart(4,'0')+e.toString(16).padStart(4,'0');
+    if(tag==='7fe00010') break;
+    let len, hdr;
+    if(ex){ const vr=str(off+4,2); if(LONG.includes(vr)){ if(off+12>u8.length) break; len=dv.getUint32(off+8,le); hdr=12; } else { len=dv.getUint16(off+6,le); hdr=8; } }
+    else { len=dv.getUint32(off+4,le); hdr=8; }
+    const v=off+hdr;
+    if(len===0xFFFFFFFF){            /* undefined length: skip to the sequence delimiter */
+      let i=v, found=-1;
+      while(i+8<=u8.length){ if(u8[i]===0xFE&&u8[i+1]===0xFF&&u8[i+2]===0xDD&&u8[i+3]===0xE0){ found=i; break; } i++; }
+      if(found<0) break; off=found+8; continue;
+    }
+    if(tag==='00020010'){ const ts=str(v,len); explicit = ts!=='1.2.840.10008.1.2'; little = ts!=='1.2.840.10008.1.2.2'; }
+    if(want[tag]) out[want[tag]]=str(v,len);
+    off=v+len;
+  }
+  return {modality:out.modality||'', studyDate:ikDate(out.studyDate||'')||'', studyDesc:out.studyDesc||'',
+    bodyPart:out.bodyPart||'', hasName:!!(out.patientName && out.patientName.replace(/[\^\s]/g,''))};
+}
+async function ikAddImage(file, slot, label){
+  const id='IMG-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  const meta={id, slot, label, timepoint:intake.timepoint, name:file.name||'photo', size:file.size||0,
+    kind:'photo', added:new Date().toISOString()};
+  const isDcm = /\.dcm$/i.test(file.name||'') || file.type==='application/dicom' || (!file.type && file.size>132);
+  if(isDcm){
+    let h=null; try{ h=await ikDicom(file); }catch(e){}
+    if(h){ Object.assign(meta,{kind:'dicom', modality:h.modality, studyDate:h.studyDate, studyDesc:h.studyDesc, hasName:h.hasName});
+      if(h.studyDate && !intake.studyDate){ intake.studyDate=h.studyDate; intake.auto.studyDate='DICOM header of '+(file.name||'file'); } }
+  }
+  if(meta.kind==='photo' && !/^image\//.test(file.type||'')) meta.kind='file';
+  if(!meta.studyDate && intake.studyDate) meta.studyDate=intake.studyDate;
+  INTAKE_FILES.set(id,{file, url: meta.kind==='photo' && URL.createObjectURL? URL.createObjectURL(file) : null});
+  if(slot!=='other') intake.images = intake.images.filter(x=>!(x.slot===slot && x.timepoint===intake.timepoint));
+  intake.images.push(meta);
+  intakeSave();
+}
+
+/* ---------- the screen ---------- */
+function renderIntake(){
+  if(!intake) intake = intakeLoad() || newIntake();
+  const wrap = el('div',{class:'ik'});
+  const STEPS = [['Step 1','Document'],['Step 2','Patient'],['Step 3','Images'],['Step 4','Review & send']];
+
+  const goStep = i => { intakeStep=Math.max(0,Math.min(3,i)); draw(); try{ window.scrollTo({top:0,behavior:'instant'}); }catch(e){} };
+  const pickFile = (accept, multiple, cb) => {
+    const inp=el('input',{type:'file',accept,style:'display:none'}); if(multiple) inp.multiple=true;
+    inp.addEventListener('change',()=>{ const fs=[...(inp.files||[])]; inp.remove(); if(fs.length) cb(fs); });
+    document.body.append(inp); inp.click();
+  };
+
+  /* field helpers: large inputs, blue highlight on anything read from a document */
+  const reqSet = new Set(INTAKE_REQ.map(r=>r[0]));
+  const srcNote = key => intake.auto[key] ? el('div',{class:'src'},'Read from document: ', el('i',{},'“'+intake.auto[key]+'”')) : null;
+  const touch = (key, box) => { if(intake.auto[key]){ delete intake.auto[key]; box.classList.remove('auto'); const s=box.querySelector('.src'); if(s) s.remove(); } };
+  const field = (label, key, o={}) => {
+    const box = el('label',{class:'f'+(intake.auto[key]?' auto':'')+(reqSet.has(key)?' req':'')});
+    const inp = el('input',{class:'inp', type:o.type||'text', inputmode:o.inputmode||null, autocomplete:o.ac||'off',
+      placeholder:o.ph||'', value:intake[key]??'', id:'ik_'+key,
+      oninput:e=>{ intake[key]=e.target.value; touch(key,box); intakeSave(); if(o.after) o.after(); paintBar(); }});
+    ikAppend(box,el('span',{},label), inp, srcNote(key), o.hint? el('div',{class:'hint'},o.hint) : null);
+    return box;
+  };
+  const seg = (label, key, options, o={}) => {
+    const box = el('div',{class:'f'+(intake.auto[key]?' auto':'')+(reqSet.has(key)?' req':''), style:'margin-bottom:16px'});
+    const row = el('div',{class:'seg',role:'group','aria-label':label});
+    options.forEach(opt=>{
+      const [val,txt] = Array.isArray(opt)? opt : [opt,opt];
+      row.append(el('button',{type:'button','aria-pressed':String(intake[key]===val), onclick:()=>{
+        intake[key]=val; touch(key,box);
+        row.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.v===val)));
+        intakeSave(); if(o.after) o.after(); paintBar(); }, 'data-v':val}, txt));
+    });
+    ikAppend(box,el('span',{class:'lab'},label), row, srcNote(key));
+    return box;
+  };
+  const select = (label, key, options) => {
+    const box = el('label',{class:'f'+(intake.auto[key]?' auto':'')+(reqSet.has(key)?' req':'')});
+    ikAppend(box,el('span',{},label),
+      el('select',{class:'inp', id:'ik_'+key, onchange:e=>{ intake[key]=e.target.value; touch(key,box); intakeSave(); paintBar(); }},
+        el('option',{value:''},'— select'),
+        options.map(o=>el('option',{value:o, selected:intake[key]===o?'selected':null},o))),
+      srcNote(key));
+    return box;
+  };
+
+  /* the bottom bar */
+  const bar = el('div',{class:'ikbar'});
+  const barMsg = el('div',{class:'msg'});
+  function paintBar(){
+    const miss = intakeMissing(intake);
+    const autoN = Object.keys(intake.auto).length;
+    barMsg.textContent =
+      intakeStep===0 ? 'Optional — you can skip straight to the patient details.'
+    : intakeStep===2 ? `${intake.images.length} image${intake.images.length===1?'':'s'} attached`+(intake.images.length? '' : ' — films can also be added later.')
+    : miss.length ? `${miss.length} required: ${miss.map(x=>x[1]).join(', ')}`
+    : autoN ? `All required fields done · ${autoN} highlighted field${autoN===1?'':'s'} to check`
+    : 'All required fields done';
+  }
+  function drawBar(){
+    bar.innerHTML='';
+    const back = intakeStep>0 ? el('button',{class:'btn sec',type:'button',onclick:()=>goStep(intakeStep-1)},'← Back') : null;
+    const next = intakeStep<3
+      ? el('button',{class:'btn',type:'button',onclick:()=>goStep(intakeStep+1)}, 'Next: '+STEPS[intakeStep+1][1]+' →')
+      : null;
+    bar.append(el('div',{class:'in'}, back, barMsg, next));
+    paintBar();
+  }
+
+  /* ---------------- step 1: document ---------------- */
+  function stepDoc(){
+    const status = el('div',{class:'hint',style:'font-size:13.5px;margin-top:10px'});
+    const prog = el('div',{class:'ikprog',style:'display:none'}, el('i',{}));
+    const ta = el('textarea',{class:'inp', placeholder:'Paste the referral, intake sheet or clinic note here…',
+      oninput:e=>{ intakeDocText=e.target.value; }});
+    ta.value = intakeDocText;
+    const result = el('div',{});
+    const showResult = () => {
+      result.innerHTML='';
+      if(!intakeFillMsg) return;
+      const {filled, kept, err} = intakeFillMsg;
+      result.append(el('div',{class:'banner'+(err?' crit':''),style:'margin-top:14px'},
+        el('span',{html: err? ICON.alert : ICON.check}),
+        el('div',{style:'flex:1'},
+          err ? el('span',{}, err)
+              : el('span',{}, el('b',{}, filled? `Filled ${filled} field${filled===1?'':'s'}. ` : 'Nothing recognisable found. '),
+                  filled? 'They are highlighted in blue on the next step — check each one against the document.' : 'Try a clearer photo, or type the details by hand.',
+                  kept? ` ${kept} field${kept===1?' was':'s were'} already typed in and kept as entered.` : '')),
+        !err && filled ? el('button',{class:'btn sm',type:'button',onclick:()=>goStep(1)},'Check details →') : null));
+    };
+    const runText = (txt, srcName) => {
+      const found = ikParse(txt);
+      intakeFillMsg = ikApply(found);
+      if(srcName) intake.docs.push({name:srcName, at:new Date().toISOString(), fields:Object.keys(found).length});
+      intakeSave(); showResult();
+    };
+    const readFile = async (file) => {
+      intakeFillMsg=null; showResult();
+      const isPdf = file.type==='application/pdf' || /\.pdf$/i.test(file.name||'');
+      status.textContent = isPdf? 'Reading the PDF…' : 'Reading the photo — the first time takes a little longer…';
+      prog.style.display=''; prog.firstChild.style.width='4%';
+      const onProg = p => { prog.firstChild.style.width = Math.max(4,Math.round(p*100))+'%'; };
+      try{
+        const text = isPdf? await ikPdf(file, onProg) : await ikOcr(file, onProg);
+        prog.firstChild.style.width='100%';
+        intakeDocText = text; ta.value = text;
+        status.textContent = `Read ${file.name||'the photo'} — ${text.split('\n').filter(l=>l.trim()).length} lines of text. You can correct the text below and fill again.`;
+        runText(text, file.name||'photo');
+      }catch(e){
+        status.textContent='';
+        intakeFillMsg = {err:'Could not read that file here ('+(e.message||e)+'). Paste the text below, or type the details on the next step.'};
+        showResult();
+      }
+      setTimeout(()=>{ prog.style.display='none'; }, 700);
+    };
+    const drop = el('div',{class:'drop', role:'button', tabindex:'0',
+      onclick:()=>pickFile('image/*,application/pdf,.pdf', false, fs=>readFile(fs[0])),
+      onkeydown:e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); e.currentTarget.click(); } },
+      ondragover:e=>{ e.preventDefault(); e.currentTarget.classList.add('over'); },
+      ondragleave:e=>e.currentTarget.classList.remove('over'),
+      ondrop:e=>{ e.preventDefault(); e.currentTarget.classList.remove('over'); const f=e.dataTransfer.files[0]; if(f) readFile(f); }},
+      el('span',{html:'<svg viewBox="0 0 24 24" fill="none"><rect x="3" y="6" width="18" height="14" rx="2.5" stroke="currentColor" stroke-width="1.7"/><path d="M8.5 6l1.4-2.2h4.2L15.5 6" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.6" stroke="currentColor" stroke-width="1.7"/></svg>'}),
+      el('b',{},'Photograph or upload a document'),
+      el('span',{},'Referral letter, intake sheet, insurance card, or a PDF exported from DrChrono'));
+
+    return el('div',{},
+      el('div',{class:'card'},
+        el('h3',{},'Start from a document'),
+        el('p',{class:'lead'},'The registry reads the text and fills in the patient details for you. Anything it fills is highlighted in blue, with the line it came from, so you can check it before sending.'),
+        drop, prog, status, result),
+      el('div',{class:'card'},
+        el('h3',{},'Or paste the text'),
+        el('p',{class:'lead'},'Copy from DrChrono or an email and paste it here.'),
+        ta,
+        el('div',{class:'row',style:'margin-top:12px'},
+          el('button',{class:'btn',type:'button',onclick:()=>{ if(!intakeDocText.trim()){ toast('Paste some text first'); return; } runText(intakeDocText, 'Pasted text'); }},'Fill fields from this text'),
+          el('button',{class:'btn sec',type:'button',onclick:()=>{ intakeDocText=IK_SAMPLE; ta.value=IK_SAMPLE; runText(IK_SAMPLE,'Sample referral (synthetic)'); }},'Try a sample referral'))),
+      intake.docs.length ? el('div',{class:'hint',style:'font-size:13px'}, 'Documents read for this patient: '+intake.docs.map(d=>d.name).join(', ')) : null,
+      (showResult(), null));
+  }
+
+  /* ---------------- step 2: patient ---------------- */
+  function stepPatient(){
+    const ageOut = el('div',{class:'inp',style:'background:var(--page);display:flex;align-items:center'});
+    const bmiOut = el('div',{class:'inp',style:'background:var(--page);display:flex;align-items:center;gap:9px'});
+    const derive = () => {
+      const a=ageFromDob(intake.dob); ageOut.textContent = a==null? '—' : a+' years';
+      const b=bmiFrom(parseFloat(intake.heightCm), parseFloat(intake.weightKg)); bmiOut.innerHTML='';
+      if(b==null) bmiOut.append(el('span',{class:'unrec q'},'—'));
+      else { const band=bmiBand(b); bmiOut.append(el('strong',{},String(b)), el('span',{class:'st '+band[1]},band[0])); }
+    };
+    /* height and weight in US units, stored in cm and kg */
+    const hIn = parseFloat(intake.heightCm)? parseFloat(intake.heightCm)/2.54 : null;
+    const ftV = hIn? Math.floor(Math.round(hIn)/12) : '', inV = hIn? Math.round(hIn)%12 : '';
+    const lbV = parseFloat(intake.weightKg)? Math.round(parseFloat(intake.weightKg)/0.45359237) : '';
+    const bodyBox = el('div',{class:'f'+(intake.auto.heightCm||intake.auto.weightKg?' auto':'')});
+    const setH = (ft,inch) => { const t=(parseFloat(ft)||0)*12+(parseFloat(inch)||0); intake.heightCm = t>0? (t*2.54).toFixed(1) : ''; delete intake.auto.heightCm; };
+    const setW = lb => { intake.weightKg = parseFloat(lb)>0? (parseFloat(lb)*0.45359237).toFixed(1) : ''; delete intake.auto.weightKg; };
+    const unitsSeg = el('div',{class:'seg',style:'max-width:260px;margin-bottom:12px'},
+      ['us','metric'].map(u=>el('button',{type:'button','aria-pressed':String(intakeUnits===u),
+        onclick:()=>{ intakeUnits=u; draw(); }}, u==='us'?'ft · in · lb':'cm · kg')));
+    let ftI, inI;
+    const bodyInputs = intakeUnits==='us'
+      ? el('div',{class:'g3'},
+          el('label',{class:'f'},el('span',{},'Height — feet'), ftI=el('input',{class:'inp',type:'number',inputmode:'numeric',value:ftV,oninput:()=>{ setH(ftI.value,inI.value); derive(); intakeSave(); }})),
+          el('label',{class:'f'},el('span',{},'inches'), inI=el('input',{class:'inp',type:'number',inputmode:'numeric',value:inV,oninput:()=>{ setH(ftI.value,inI.value); derive(); intakeSave(); }})),
+          el('label',{class:'f'},el('span',{},'Weight — lb'), el('input',{class:'inp',type:'number',inputmode:'decimal',value:lbV,oninput:e=>{ setW(e.target.value); derive(); intakeSave(); }})))
+      : el('div',{class:'g2'},
+          el('label',{class:'f'},el('span',{},'Height — cm'), el('input',{class:'inp',type:'number',inputmode:'decimal',value:intake.heightCm,oninput:e=>{ intake.heightCm=e.target.value; delete intake.auto.heightCm; derive(); intakeSave(); }})),
+          el('label',{class:'f'},el('span',{},'Weight — kg'), el('input',{class:'inp',type:'number',inputmode:'decimal',value:intake.weightKg,oninput:e=>{ intake.weightKg=e.target.value; delete intake.auto.weightKg; derive(); intakeSave(); }})));
+    ikAppend(bodyBox,unitsSeg, bodyInputs, srcNote('heightCm'), srcNote('weightKg'),
+      el('label',{class:'f',style:'max-width:300px'}, el('span',{},'BMI ',el('span',{class:'calc'},'calc')), bmiOut));
+
+    const dobBox = field('Date of birth','dob',{type:'date', after:derive});
+    derive();
+    const dups = findDuplicates({name:intake.name, dob:intake.dob});
+
+    return el('div',{},
+      dups.length ? el('div',{class:'banner crit',style:'margin-bottom:14px'}, el('span',{html:ICON.alert}),
+        el('div',{}, el('b',{},'This patient may already be in the registry: '),
+          dups.slice(0,3).map(c=>`${lastFirst(c.name)} (${c.id})`).join(', '), '. Check with the coordinator before sending.')) : null,
+      el('div',{class:'card'},
+        el('h3',{},'Who is the patient?'),
+        el('p',{class:'lead'},'Fields marked * are needed before sending. Blue fields were read from the document.'),
+        field('Full name','name',{ph:'First Last', ac:'off'}),
+        el('div',{class:'g2'}, dobBox, el('label',{class:'f'}, el('span',{},'Age ',el('span',{class:'calc'},'calc')), ageOut)),
+        seg('Sex at birth','sexAtBirth',SEX_BIRTH),
+        field('Medical record number (DrChrono chart ID)','mrn',{ph:'e.g. NSG-204817'})),
+      el('div',{class:'card'},
+        el('h3',{},'How do we reach them?'),
+        el('p',{class:'lead'},'Questionnaires (ODI, NDI, pain scores) are sent to this phone and email at every follow-up.'),
+        el('div',{class:'g2'},
+          field('Mobile phone','phone',{type:'tel',inputmode:'tel',ph:'(310) 555-0100'}),
+          field('Email','email',{type:'email',inputmode:'email',ph:'name@example.com'})),
+        field('Home address','address'),
+        el('div',{class:'g2'},
+          seg('OK to text questionnaire links?','textOk',['Yes','No']),
+          seg('Preferred language','language',['English','Spanish','Other']))),
+      el('div',{class:'card'},
+        el('h3',{},'Body measurements'),
+        bodyBox),
+      el('div',{class:'card'},
+        el('h3',{},'Visit'),
+        seg('Spine region','region',['Cervical','Lumbar']),
+        el('div',{class:'g2'},
+          select('Surgeon','doctorInCharge',scopedSurgeons()),
+          isINI()? select('Site','site',SITES) : el('div',{})),
+        field('Reason for visit','dx',{ph:'e.g. C5-C6 radiculopathy'}),
+        el('div',{class:'g2'},
+          field('Symptom duration (months)','symptomMonths',{type:'number',inputmode:'numeric'}),
+          field('Referring physician','referrer'))),
+      el('div',{class:'card'},
+        el('h3',{},'Background and coverage'),
+        seg('Ethnicity','ethnicity',ETHNICITY),
+        el('div',{class:'g2'}, select('Race','race',RACE), select('Insurance','payer',PAYERS)),
+        el('div',{class:'hint',style:'font-size:12.5px;margin-top:-4px'},'Race and ethnicity are self-reported. Ask the patient, or leave blank.')));
+  }
+
+  /* ---------------- step 3: images ---------------- */
+  function stepImages(){
+    const region = intake.region || 'Cervical';
+    const tpImgs = intake.images.filter(x=>x.timepoint===intake.timepoint);
+    const tile = (slot,label,optional,meta) => {
+      const f = meta && INTAKE_FILES.get(meta.id);
+      const pv = el('div',{class:'pv', role:'button', tabindex:'0', onclick:()=>add(slot,label),
+        onkeydown:e=>{ if(e.key==='Enter'){ add(slot,label); } }});
+      if(!meta){
+        pv.append(el('span',{html:'<svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'}),
+          el('span',{},'Tap to take a photo or choose a file'));
+      } else if(f && f.url){
+        pv.append(el('img',{src:f.url, alt:label}));
+      } else {
+        pv.append(el('span',{html:ICON.xray}),
+          el('span',{}, meta.kind==='dicom'? `DICOM${meta.modality?' · '+meta.modality:''}${meta.studyDate?' · '+meta.studyDate:''}` : (f? meta.name : 'Saved on the device that captured it')));
+      }
+      return el('div',{class:'slot'+(meta?'':' empty')},
+        optional && !meta ? el('span',{class:'opt'},'OPTIONAL') : null,
+        pv,
+        el('div',{class:'ft'},
+          el('b',{}, label,
+            meta ? el('small',{}, meta.name+(meta.size? ' · '+Math.max(1,Math.round(meta.size/1024))+' KB':'')) : el('small',{}, optional?'If available':'Needed for range of motion'),
+            meta && meta.hasName ? el('span',{class:'tag'},'Name in file — removed on upload') : null),
+          meta ? el('button',{class:'x',type:'button','aria-label':'Remove '+label, onclick:()=>{
+            const ff=INTAKE_FILES.get(meta.id); if(ff&&ff.url) URL.revokeObjectURL(ff.url); INTAKE_FILES.delete(meta.id);
+            intake.images=intake.images.filter(x=>x.id!==meta.id); intakeSave(); draw(); }},'✕') : null));
+    };
+    const add = (slot,label) => pickFile('image/*,.dcm,application/dicom', slot==='other', async fs=>{
+      for(const f of fs) await ikAddImage(f, slot, label);
+      toast(fs.length>1? `${fs.length} images added` : label+' added'); draw();
+    });
+    const slots = IK_SLOTS[region].flatMap(([k,label,opt])=>{
+      if(k==='other'){
+        const others = tpImgs.filter(x=>x.slot==='other');
+        return [...others.map(m=>tile('other','Other',true,m)), tile('other', others.length?'Add another':'Other', true, null)];
+      }
+      return [tile(k,label,!!opt,tpImgs.find(x=>x.slot===k))];
+    });
+    const otherTps = IK_TIMEPOINTS.filter(t=>t!==intake.timepoint && intake.images.some(x=>x.timepoint===t));
+
+    return el('div',{},
+      el('div',{class:'card'},
+        el('h3',{},'Films for this visit'),
+        el('p',{class:'lead'},'Take a photo of each view, or choose the DICOM or image files. Flexion and extension films let the registry measure segmental motion.'),
+        intake.region ? null : seg('Spine region','region',['Cervical','Lumbar'],{after:()=>draw()}),
+        seg('Time point','timepoint',IK_TIMEPOINTS,{after:()=>draw()}),
+        el('div',{class:'g2'}, field('Date the films were taken','studyDate',{type:'date'}), el('div',{})),
+        otherTps.length? el('div',{class:'hint',style:'font-size:13px;margin-top:-6px'}, 'Also attached: '+otherTps.map(t=>`${t} (${intake.images.filter(x=>x.timepoint===t).length})`).join(', ')) : null),
+      el('div',{class:'slots'}, slots),
+      el('div',{class:'banner',style:'margin-top:16px'}, el('span',{html:ICON.info}),
+        el('div',{}, el('b',{},'Photos of a monitor or film: '), 'keep the patient\'s name and the date stamp out of the frame where you can. DICOM files are stripped of identifiers when they reach the registry server. ',
+          el('span',{style:'color:var(--muted)'},'In this demo, images stay in this browser tab and are not uploaded.'))));
+  }
+
+  /* ---------------- step 4: review ---------------- */
+  function stepReview(){
+    const miss = intakeMissing(intake);
+    const autoKeys = Object.keys(intake.auto).filter(k=>k!=='studyDate');
+    let confirmed = !autoKeys.length;
+    const sendBtn = el('button',{class:'btn',type:'button',onclick:send}, 'Send to surgeon’s queue');
+    const paintSend = () => { sendBtn.disabled = !!miss.length || !confirmed; };
+    const row = (label, val, key) => [el('dt',{},label),
+      el('dd',{class:(val? '' : (reqSet.has(key)? 'miss':''))+'', style: key && intake.auto[key]? 'color:var(--s3)' : null},
+        val || (reqSet.has(key)? 'Missing' : '—'))];
+    const age = ageFromDob(intake.dob);
+    const h = parseFloat(intake.heightCm), w = parseFloat(intake.weightKg);
+    const hTxt = h? `${Math.floor(Math.round(h/2.54)/12)}′ ${Math.round(h/2.54)%12}″ (${Math.round(h)} cm)` : '';
+    const wTxt = w? `${Math.round(w/0.45359237)} lb (${w.toFixed(1)} kg)` : '';
+    const byTp = IK_TIMEPOINTS.map(t=>[t, intake.images.filter(x=>x.timepoint===t)]).filter(x=>x[1].length);
+    const dups = findDuplicates({name:intake.name, dob:intake.dob});
+
+    function send(){
+      if(miss.length || !confirmed) return;
+      const item = JSON.parse(JSON.stringify(intake));
+      item.sent = new Date().toISOString(); item.by = currentUser? currentUser.name : '';
+      item.autoFields = Object.keys(item.auto); delete item.auto;
+      const q = intakeQueue(); q.push(item); intakeQueueSet(q);
+      intakeSent = {id:item.id, name:item.name};
+      intake = newIntake(); intakeStep = 0; intakeDocText=''; intakeFillMsg=null;
+      try{ localStorage.removeItem(INTAKE_CUR_KEY); }catch(e){}
+      buildNav(); draw(); try{ window.scrollTo({top:0,behavior:'instant'}); }catch(e){}
+    }
+
+    const confirmBox = autoKeys.length ? el('label',{class:'banner',style:'cursor:pointer;margin-top:14px;align-items:center;font-size:14.5px'},
+      el('input',{type:'checkbox',style:'width:24px;height:24px;flex:0 0 24px',onchange:e=>{ confirmed=e.target.checked; paintSend(); }}),
+      el('span',{}, el('b',{},`${autoKeys.length} field${autoKeys.length===1?' was':'s were'} read from a document. `), 'I have checked them against the document (shown in blue).')) : null;
+    paintSend();
+
+    return el('div',{},
+      dups.length ? el('div',{class:'banner crit',style:'margin-bottom:14px'}, el('span',{html:ICON.alert}),
+        el('div',{}, el('b',{},'Possible duplicate: '), dups.slice(0,3).map(c=>`${lastFirst(c.name)} (${c.id})`).join(', '))) : null,
+      el('div',{class:'card'},
+        el('h3',{},'Check and send'),
+        el('p',{class:'lead'},'The surgeon gets this patient in their queue, with these details and films already filled in. They add the operative record.'),
+        el('dl',{class:'ikrev'},
+          row('Name', intake.name, 'name'),
+          row('Date of birth', intake.dob? `${intake.dob}${age!=null?' ('+age+' years)':''}` : '', 'dob'),
+          row('Sex at birth', intake.sexAtBirth, 'sexAtBirth'),
+          row('Chart ID', intake.mrn, 'mrn'),
+          row('Mobile phone', intake.phone ? intake.phone + (intake.textOk==='Yes'?' · OK to text':' · no texts') : '', 'phone'),
+          row('Email', intake.email, 'email'),
+          row('Language', intake.language, 'language'),
+          row('Height / weight', [hTxt,wTxt].filter(Boolean).join(' · '), 'heightCm'),
+          row('Region', intake.region, 'region'),
+          row('Surgeon', intake.doctorInCharge, 'doctorInCharge'),
+          row('Reason for visit', intake.dx, 'dx'),
+          row('Insurance', intake.payer, 'payer'),
+          row('Images', byTp.length? byTp.map(([t,a])=>`${t}: ${a.map(x=>x.label).join(', ')}`).join(' · ') : '', 'images')),
+        miss.length ? el('div',{class:'banner crit',style:'margin-top:14px;align-items:center'}, el('span',{html:ICON.alert}),
+          el('div',{style:'flex:1'}, el('b',{},'Still needed: '), miss.map(x=>x[1]).join(', ')),
+          el('button',{class:'btn sm',type:'button',onclick:()=>goStep(1)},'Fill in')) : null,
+        confirmBox,
+        el('div',{class:'row',style:'margin-top:18px'}, sendBtn,
+          el('button',{class:'btn sec',type:'button',onclick:e=>ikTwoTap(e.currentTarget,()=>{ intake=newIntake(); intakeStep=0; intakeDocText=''; intakeFillMsg=null; intakeSave(); draw(); },'Tap again to clear')},'Start over'))),
+      queueCard());
+  }
+
+  function queueCard(){
+    const q = intakeVisibleQueue();
+    if(!q.length) return null;
+    return el('div',{class:'card'},
+      el('h3',{},`Waiting for the operative record (${q.length})`),
+      el('p',{class:'lead'},'Sent from intake. The surgeon or coordinator opens each one in Enroll case.'),
+      q.slice().reverse().map(it=>el('div',{class:'ikq'},
+        el('div',{class:'who'}, el('b',{}, it.name? lastFirst(it.name) : 'Unnamed'),
+          el('small',{}, [it.dob, it.region, it.doctorInCharge, `${(it.images||[]).length} image${(it.images||[]).length===1?'':'s'}`,
+            'sent '+new Date(it.sent||it.created).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})].filter(Boolean).join(' · '))),
+        el('button',{class:'btn sm',type:'button',onclick:()=>intakeStartEnroll(it.id)},'Open in Enroll case'),
+        el('button',{class:'btn sec sm',type:'button','aria-label':'Remove from queue',onclick:e=>ikTwoTap(e.currentTarget,()=>{ intakeQueueRemove(it.id); buildNav(); draw(); },'Remove?')},'✕'))));
+  }
+
+  function draw(){
+    wrap.innerHTML='';
+    const focusBtn = el('button',{class:'btn sec sm',type:'button',onclick:()=>{ document.body.classList.toggle('ikfocus'); draw(); }},
+      document.body.classList.contains('ikfocus')? 'Show menu' : 'Full screen');
+    wrap.append(el('div',{class:'row',style:'margin:2px 0 14px'},
+      el('div',{class:'hint',style:'flex:1;min-width:0;font-size:13.5px;margin:0'},'For the front desk on an iPad. Start from a document, check the details, add the films, send.'),
+      focusBtn));
+
+    if(intakeSent){
+      ikAppend(wrap, el('div',{class:'card ikdone'},
+        el('div',{class:'big',html:ICON.check}),
+        el('h3',{},`${intakeSent.name||'The patient'} is in the surgeon’s queue`),
+        el('p',{class:'lead',style:'max-width:520px;margin:8px auto 20px'},'Their details and films will be waiting when the surgeon opens Enroll case.'),
+        el('div',{class:'row',style:'justify-content:center'},
+          el('button',{class:'btn',type:'button',onclick:()=>{ intakeSent=null; intakeStep=0; draw(); }},'Start the next patient'),
+          el('button',{class:'btn sec',type:'button',onclick:()=>{ const id=intakeSent.id; intakeSent=null; intakeStartEnroll(id); }},'Open in Enroll case'))),
+        queueCard());
+      return;
+    }
+
+    const missN = intakeMissing(intake).length;
+    wrap.append(el('div',{class:'iksteps'}, STEPS.map(([n,t],i)=>el('button',{type:'button',
+      class: (i===1 && !missN) || (i===2 && intake.images.length) || (i===0 && intake.docs.length) ? 'done' : '',
+      'aria-current':String(i===intakeStep), onclick:()=>goStep(i)}, el('b',{},n), t))));
+    wrap.append([stepDoc,stepPatient,stepImages,stepReview][intakeStep]());
+    drawBar(); wrap.append(bar);
+  }
+
+  draw();
+  return wrap;
+}
+
+/* ---------- hand-off to Enroll case ---------- */
+function intakeStartEnroll(id){
+  const it = intakeQueue().find(x=>x.id===id); if(!it){ toast('That patient is no longer in the queue'); return; }
+  const d = newDraft(it.region||'Cervical', false);
+  ['name','dob','sexAtBirth','phone','email','address','heightCm','weightKg','ethnicity','race','payer','referrer','dx','symptomMonths']
+    .forEach(k=>{ if(it[k]) d[k]=String(it[k]); });
+  if(it.doctorInCharge) d.doctorInCharge = it.doctorInCharge;
+  d.mrn = it.mrn||''; d.intakeId = it.id; d.intakeImages = it.images||[];
+  d.intakeMeta = {textOk:it.textOk, language:it.language, by:it.by, sent:it.sent||it.created, site:it.site, autoFields:it.autoFields||[]};
+  draft = d; go('new');
+  toast('Loaded from intake — '+(it.name||'patient'));
+}
+function intakeEnrollBanner(){
+  const q = intakeVisibleQueue().filter(x=>!(draft && draft.intakeId===x.id));
+  const cur = draft && draft.intakeId ? draft : null;
+  if(!q.length && !cur) return null;
+  return el('div',{},
+    cur ? el('div',{class:'banner',style:'margin-bottom:10px'}, el('span',{html:ICON.check}),
+      el('div',{}, el('b',{},'Started from iPad intake. '),
+        `Patient details are filled in${(cur.intakeImages||[]).length? ' and '+cur.intakeImages.length+' image'+(cur.intakeImages.length===1?' is':'s are')+' attached' : ''}. Add the operative record and anything still marked missing.`)) : null,
+    q.length ? el('div',{class:'banner',style:'margin-bottom:12px;flex-wrap:wrap'}, el('span',{html:ICON.list}),
+      el('div',{style:'flex:1;min-width:220px'}, el('b',{}, `${q.length} patient${q.length===1?'':'s'} from intake waiting for an operative record. `),
+        el('div',{style:'margin-top:6px'}, q.slice(0,5).map(it=>el('button',{class:'btn sec sm',type:'button',style:'margin:4px 6px 0 0',
+          onclick:e=>{ const go_=()=>intakeStartEnroll(it.id); if(draft && draft.name && !draft.intakeId) ikTwoTap(e.currentTarget, go_, 'Replace the open form?'); else go_(); }},
+          'Start with '+(it.name? lastFirst(it.name) : 'unnamed patient'))),
+          q.length>5? el('button',{class:'btn sec sm',type:'button',style:'margin:4px 0 0',onclick:()=>{ intakeStep=3; go('intake'); }},`+${q.length-5} more`) : null))) : null);
+}
+
 /* ============================ router ============================ */
 const SCREENS = {
   pitch: {title:'MPSR', crumb:'The case for a motion preservation registry', icon:'info', nav:'The case', render:renderPitch},
   dash:  {title:'Dashboard', crumb:'Site and registry-wide overview', icon:'dash', nav:'Overview', render:renderDashboard},
   cases: {title:'Cases', crumb:'All enrolled cases', icon:'list', nav:'Cases', render:renderCases},
   case:  {title:'Case record', crumb:'Operative, radiographic and PROM history', icon:'list', hidden:true, render:renderCase},
+  intake:{title:'Patient intake', crumb:'Front desk on iPad: document, patient details, films', icon:'tablet', nav:'Patient intake', render:renderIntake},
   new:   {title:'Enroll case', crumb:'Operative record and construct builder', icon:'plus', nav:'Enroll case', render:renderNew},
   risk:  {title:'Risk calculator', crumb:'Point-of-care prediction from the registry cohort', icon:'dash', nav:'Risk calculator', render:renderRisk},
   radio: {title:'Radiographic', crumb:'Segmental motion, ossification, adjacent levels', icon:'xray', nav:'Radiographic', render:renderRadio},
@@ -6555,7 +7310,7 @@ const SCREENS = {
 };
 const NAV_SECTIONS = [
   {label:'Start here', keys:['pitch']},
-  {label:'Registry', keys:['dash','cases','new','risk']},
+  {label:'Registry', keys:['dash','cases','intake','new','risk']},
   {label:'Follow-up', keys:['radio','proms','epro']},
   {label:'Operations', keys:['quality','sites','bench','users']},
   {label:'Analysis', keys:['reports','access','dose','cohort','planner','model']},
@@ -6565,6 +7320,7 @@ function buildNav(){
   const box=$('#navlist'); box.innerHTML='';
   const q=dueNow().length;
   const oq=allQueries().filter(x=>x.status==='Open').length;
+  const iq=intakeVisibleQueue().length;
   NAV_SECTIONS.forEach(sec=>{
     box.append(el('div',{class:'navgroup'},sec.label));
     sec.keys.forEach(k=>{
@@ -6574,7 +7330,8 @@ function buildNav(){
         onclick:()=>go(k),
         html:ICON[s.icon]+`<span>${esc(s.nav)}</span>`
           +(k==='proms'&&q?`<span class="pill">${q}</span>`:'')
-          +(k==='quality'&&oq?`<span class="pill">${oq}</span>`:'')}));
+          +(k==='quality'&&oq?`<span class="pill">${oq}</span>`:'')
+          +(k==='intake'&&iq?`<span class="pill" style="background:var(--s3)">${iq}</span>`:'')}));
     });
   });
 }
@@ -6591,6 +7348,7 @@ function go(k){
   $('.topbar').style.display = current==='pitch' ? 'none' : '';
   $('#content').style.maxWidth = current==='pitch' ? 'none' : '';
   document.body.classList.remove('navopen');
+  if(current!=='intake') document.body.classList.remove('ikfocus');
   const c=$('#content'); c.innerHTML='';
   c.append(s.render());
   buildNav();
