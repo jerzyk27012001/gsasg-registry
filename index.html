@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -690,6 +690,53 @@ body.ikfocus .burger{display:none !important}
 .ikprog{height:6px;border-radius:3px;background:var(--grid);overflow:hidden;margin-top:10px}
 .ikprog i{display:block;height:100%;background:var(--s3);width:0;transition:width .3s}
 
+/* ============================ case hub ============================ */
+.hubtop{display:grid;grid-template-columns:minmax(250px,300px) minmax(0,1fr) minmax(230px,290px);gap:18px;align-items:start}
+.hubhead{font-size:18px;font-weight:650;letter-spacing:-.01em;margin:4px 0 10px;color:var(--ink)}
+.hubcard{background:var(--surface);border:1px solid var(--border);border-radius:10px;box-shadow:0 1px 3px rgba(16,24,40,.06)}
+.hubpickwrap{margin:0 0 10px}
+.hubpick{width:100%;font:inherit;font-size:15.5px;color:var(--ink);background:var(--surface);border:1px solid var(--border);
+  border-left:4px solid var(--s1);border-radius:8px;padding:9px 12px;min-height:42px;cursor:pointer}
+.hubsum{padding:16px 16px 14px}
+.hubsum dl{display:grid;grid-template-columns:auto 1fr;gap:9px 14px;margin:0;font-size:13.5px}
+.hubsum dt{font-weight:650;color:var(--ink)}
+.hubsum dd{margin:0;color:var(--ink-2);min-width:0;overflow-wrap:anywhere}
+.hubbar{height:5px;border-radius:3px;background:var(--grid);overflow:hidden;margin-top:14px}
+.hubbar i{display:block;height:100%}
+.hubtiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
+.hubtile{grid-column:span 2;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;text-align:left;cursor:pointer;padding:16px 18px;min-height:150px;font:inherit;color:inherit;
+  border-left:4px solid transparent;transition:border-color .15s, box-shadow .15s}
+.hubtile:nth-child(-n+2){grid-column:span 3}
+.hubtile:hover{box-shadow:0 2px 10px rgba(16,24,40,.10)}
+.hubtile[aria-pressed="true"]{border-left-color:var(--s1)}
+.hubtile h4{margin:0 0 10px;font-size:17px;font-weight:650;letter-spacing:-.01em;color:var(--ink)}
+.hubmeta{font-size:13px;line-height:1.6;color:var(--ink-2)}
+.hubmeta b{color:var(--ink);font-weight:650}
+.hubnav{padding:6px 0;overflow:hidden}
+.hubnav button{display:block;width:100%;text-align:left;background:none;border:0;border-left:4px solid transparent;
+  padding:11px 16px;font:inherit;font-size:15px;color:var(--ink);cursor:pointer}
+.hubnav button:hover{background:var(--surface-2)}
+.hubnav button[aria-current="true"]{background:color-mix(in srgb,var(--s1) 10%,var(--surface));border-left-color:var(--s1)}
+.hubtitle{font-size:28px;font-weight:650;letter-spacing:-.02em;margin:34px 0 16px;color:var(--ink)}
+.hubbody>.pgrid,.hubbody>div{margin-top:0}
+@media (max-width:1250px){
+  .hubtop{grid-template-columns:minmax(240px,280px) minmax(0,1fr)}
+  .hubtop>div:last-child{grid-column:1 / -1}
+  .hubnav{display:flex;flex-wrap:wrap;padding:6px}
+  .hubnav button{width:auto;border-left:0;border-bottom:3px solid transparent;border-radius:6px}
+  .hubnav button[aria-current="true"]{border-bottom-color:var(--s1)}
+}
+@media (max-width:820px){
+  .hubtop{grid-template-columns:1fr}
+  .hubtiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .hubtile,.hubtile:nth-child(-n+2){grid-column:span 1;min-height:0}
+  .hubbody .pgrid{grid-template-columns:1fr !important}
+}
+.navmore{display:flex;align-items:center;justify-content:space-between;width:100%;background:none;border:0;cursor:pointer;font-family:inherit;padding-right:14px}
+.navmore:hover{color:var(--nav-ink,#fff)}
+.navmore svg{width:12px;height:12px;transition:transform .15s}
+.navmore[aria-expanded="true"] svg{transform:rotate(90deg)}
+
 /* ============================ mobile ============================ */
 html{-webkit-text-size-adjust:100%}
 /* grid and flex children default to min-width:auto, which lets wide content
@@ -789,7 +836,7 @@ html{-webkit-text-size-adjust:100%}
       <div class="who" id="whoBox"></div>
       <div class="footbtns">
         <button id="switchBtn" type="button">Switch account</button>
-        <button id="themeBtn" type="button">Switch to light</button>
+        <button id="themeBtn" type="button">Switch to dark</button>
       </div>
     </div>
   </nav>
@@ -3211,7 +3258,127 @@ function completeness(c){
   return {checks, done, total:checks.length, pct:Math.round(100*done/checks.length)};
 }
 
+/* ============================ CASE HUB ============================
+   One patient at a time: picker and summary on the left, five section
+   tiles, a sub-section list on the right, and one sub-section below.
+   The full record (renderCaseFull) still builds every section; the hub
+   shows the one you pick. Section ids match the full record's anchors.
+   ================================================================== */
+const CASE_HUB = [
+  {k:'profile', t:'Patient profile', subs:[['id','Demographics & risk factors'],['contact','Contact & care team'],['history','Medical history & medications'],['surg','Surgical history'],['consent','Consent & enrollment']]},
+  {k:'surgery', t:'Surgery', subs:[['construct','Operation & construct'],['implants','Implants'],['access','Indication, coverage & setting']]},
+  {k:'visits',  t:'Visits & outcomes', subs:[['timeline','Care timeline'],['prom','Patient-reported outcomes'],['derived','Derived endpoints']]},
+  {k:'imaging', t:'Imaging & tests', subs:[['align','Alignment & motion'],['imaging','Radiographic surveillance'],['tests','Medical tests']]},
+  {k:'events',  t:'Events & data quality', subs:[['ae','Adverse events'],['external','Outside records & queries'],['audit','Audit trail']]},
+];
+const CASE_HUB_IDS = {contact:'s_contact', history:'s_history', surg:'s_surg', construct:'s_construct', implants:'s_implants',
+  access:'s_access', timeline:'s_timeline', prom:'s_prom', derived:'s_derived', align:'s_align', imaging:'s_imaging',
+  tests:'s_tests', ae:'s_ae', external:'s_external', audit:'s_audit'};
+let caseHub = {tile:'profile', sub:'id'};
+let caseHubJump = null;   /* set while the hub is on screen; the full record's jump links use it */
+
 function renderCase(){
+  const c = CASES.find(x=>x.id===openCaseId);
+  if(!c) return el('div',{class:'empty'},'Select a case');
+  const full = renderCaseFull();
+  const part = id => full.querySelector('#'+id);
+  const topCards = [...(part('s_top')||el('div')).children];
+  const bmi = bmiFrom(c.heightCm, c.weightKg), band = bmiBand(bmi);
+  const lp = latestProm(c), lr = latestRadio(c);
+  const romNow = lr? romAt(c,lr.k) : null, romPre = romAt(c,'pre');
+  const romKept = (romNow!=null && romPre) ? Math.round(100*romNow/romPre) : null;
+  const dPrim = (c.proms.pre && lp) ? c.proms.pre.primary - lp.v.primary : null;
+  const comp = completeness(c);
+  const openQ = (c.queries||[]).filter(q=>q.status==='Open').length;
+  const nr = 'Not yet recorded';
+
+  const wrap = el('div',{class:'hub'});
+  const content = el('div',{class:'hubbody'});
+
+  /* ---- left: patient picker and summary ---- */
+  const pick = el('select',{class:'hubpick','aria-label':'Choose patient', onchange:e=>{ openCaseId=e.target.value; go('case'); }},
+    CASES.slice().sort((a,b)=>lastFirst(a.name).localeCompare(lastFirst(b.name))).map(x=>
+      el('option',{value:x.id, selected:x.id===c.id?'selected':null}, `${lastFirst(x.name)} (${dateStr(x.dob)})`)));
+  const sumRow = (k,v) => [el('dt',{},k), el('dd',{}, v==null||v===''? el('span',{class:'unrec'},nr) : v)];
+  const summary = el('div',{class:'hubcard hubsum'},
+    el('dl',{},
+      sumRow('Registry ID', c.id),
+      sumRow('Registry consent', el('span',{class:'consent'}, c.consent && c.consent.given? 'YES':'NO')),
+      sumRow('Age', c.age!=null? c.age+' years' : null),
+      sumRow('Sex', c.sex==='F'?'Female':c.sex==='M'?'Male':null),
+      sumRow('Region', c.region),
+      sumRow('Surgeon', c.surgeon),
+      sumRow('Surgery', dateStr(c.date)),
+      sumRow('Construct', c.construct && c.construct.type),
+      sumRow('Record', el('span',{}, comp.pct+'% complete')),
+    ),
+    el('div',{class:'hubbar'}, el('i',{style:`width:${comp.pct}%;background:${comp.pct>=90?'var(--good)':comp.pct>=70?'var(--warn)':'var(--crit)'}`})));
+
+  /* ---- centre: tiles with a short summary each ---- */
+  const line = (k,v) => el('div',{}, el('b',{},k+': '), v==null||v===''? nr : v);
+  const tileBody = {
+    profile: ()=>[line('Height', c.heightCm? c.heightCm+' cm' : null),
+                  line('Weight/BMI', c.weightKg? `${c.weightKg} kg · BMI ${bmi??'—'}${band?' ('+band[0].toLowerCase()+')':''}` : null),
+                  line('Smoking', c.smoker? 'Current smoker' : 'Non-smoker')],
+    surgery: ()=>[line('Date', dateStr(c.date)), line('Levels', (c.construct.indexLevels||[]).join(', ')), line('Construct', c.construct.type)],
+    visits:  ()=>[line('Last PROM', lp? TP[lp.k].label : null),
+                  line('Change', dPrim!=null? (Math.round(dPrim)===0? 'No change from baseline' : `${Math.abs(Math.round(dPrim))}-point ${dPrim>0?'improvement':'worsening'}`) : null),
+                  line('Due now', String(dueNow().filter(d=>d.c===c).length))],
+    imaging: ()=>[line('Last imaging', lr? TP[lr.k].label : null), line('Motion kept', romKept!=null? romKept+'% of baseline' : null),
+                  line('Tests', String((c.tests||[]).length))],
+    events:  ()=>[line('Adverse events', String((c.aes||[]).length)), line('Open queries', String(openQ))],
+  };
+  const tiles = el('div',{class:'hubtiles'}, CASE_HUB.map(h=>el('button',{type:'button',class:'hubcard hubtile',
+      'aria-pressed':String(caseHub.tile===h.k), onclick:()=>{ caseHub={tile:h.k, sub:h.subs[0][0]}; draw(); }},
+    el('h4',{}, h.t), el('div',{class:'hubmeta'}, tileBody[h.k]()))));
+
+  /* ---- right: sub-sections of the chosen tile ---- */
+  const side = el('div',{});
+
+  function subNode(sub){
+    if(sub==='id') return el('div',{class:'pgrid',style:'grid-template-columns:1fr 1fr'}, topCards[0]||'', topCards[1]||'');
+    if(sub==='consent') return el('div',{class:'pgrid',style:'grid-template-columns:1fr 1fr'}, topCards[2]||'',
+      (()=>{ const n=part('s_contact'); const enr = n && n.children[2]; return enr || el('div'); })());
+    if(sub==='contact'){ const n=part('s_contact'); if(n){ const kids=[...n.children].slice(0,2); return el('div',{class:'pgrid',style:'grid-template-columns:1fr 1fr'}, kids); } }
+    const n = part(CASE_HUB_IDS[sub]);
+    return n || el('div',{class:'empty'},'Nothing recorded yet');
+  }
+  function draw(){
+    const h = CASE_HUB.find(x=>x.k===caseHub.tile) || CASE_HUB[0];
+    if(!h.subs.some(s=>s[0]===caseHub.sub)) caseHub.sub = h.subs[0][0];
+    tiles.querySelectorAll('.hubtile').forEach((b,i)=>b.setAttribute('aria-pressed', String(CASE_HUB[i].k===h.k)));
+    side.innerHTML='';
+    side.append(el('div',{class:'hubhead'}, h.t),
+      el('div',{class:'hubcard hubnav'}, h.subs.map(([k,t])=>el('button',{type:'button','aria-current':String(k===caseHub.sub),
+        onclick:()=>{ caseHub.sub=k; draw(); }}, t))));
+    content.innerHTML='';
+    const subT = h.subs.find(s=>s[0]===caseHub.sub)[1];
+    const node = subNode(caseHub.sub);
+    node.classList && node.classList.remove('mt');
+    content.append(el('h2',{class:'hubtitle'}, subT), node);
+  }
+  caseHubJump = id => {
+    const sub = Object.keys(CASE_HUB_IDS).find(k=>CASE_HUB_IDS[k]===id);
+    if(!sub) return false;
+    const h = CASE_HUB.find(x=>x.subs.some(s=>s[0]===sub));
+    caseHub = {tile:h.k, sub}; draw();
+    content.scrollIntoView({behavior:'smooth', block:'start'});
+    return true;
+  };
+
+  const toolbar = full.firstElementChild;   /* ← All cases + add buttons */
+  wrap.append(
+    toolbar,
+    el('div',{class:'hubtop'},
+      el('div',{}, el('div',{class:'hubpickwrap'}, pick), summary),
+      el('div',{}, el('div',{class:'hubhead'},'Patient data'), tiles),
+      side),
+    content);
+  draw();
+  return wrap;
+}
+
+function renderCaseFull(){
   const c = CASES.find(x=>x.id===openCaseId);
   if(!c) return el('div',{class:'empty'},'Select a case');
   ensureExtras(c);
@@ -3225,11 +3392,11 @@ function renderCase(){
   const romKept = (romNow!=null && romPre) ? Math.round(100*romNow/romPre) : null;
 
   const sec = (id,node)=>el('div',{id},node);
-  const jump = id=>{ const n=document.getElementById(id); if(n) n.scrollIntoView({behavior:'smooth',block:'start'}); };
+  const jump = id=>{ if(caseHubJump && caseHubJump(id)) return; const n=document.getElementById(id); if(n) n.scrollIntoView({behavior:'smooth',block:'start'}); };
 
   return el('div',{},
     el('div',{class:'row',style:'margin-bottom:14px'},
-      el('button',{class:'btn sec sm',type:'button',onclick:()=>go('cases')},'← All cases'),
+      el('button',{class:'btn sec sm',type:'button',onclick:()=>go('cases')},'← All patients'),
       el('div',{class:'spacer'}),
       el('div',{class:'addbar'},
         el('button',{class:'addbtn',type:'button',onclick:()=>addVisit(c),html:ICON.plus+'<span>Add visit</span>'}),
@@ -3323,7 +3490,7 @@ function renderCase(){
             el('button',{type:'button',onclick:()=>jump(id)},lab))))),
 
     /* ---------- row 1b: contact, care team, enrollment ---------- */
-    el('div',{class:'pgrid mt',style:'grid-template-columns:1fr 1fr 1fr'},
+    el('div',{class:'pgrid mt',id:'s_contact',style:'grid-template-columns:1fr 1fr 1fr'},
       el('div',{class:'pcard'},
         el('h4',{},'Contact'),
         el('dl',{class:'frow'},
@@ -3401,7 +3568,7 @@ function renderCase(){
           el('dt',{},'Work status'), el('dd',{}, lp? fval(lp.v.workStatus) : fval(null))))) ),
 
     /* ---------- implants ---------- */
-    el('div',{class:'mt'},
+    el('div',{class:'mt',id:'s_implants'},
       card('Implants','Device and UDI captured at the level, not the case.',
         tableEl([{label:'Level',key:'l'},{label:'Treatment',key:'tx'},{label:'Device',key:'dev'},{label:'UDI',key:'udi',mono:true}],
           c.construct.indexLevels.map(l=>({
@@ -7318,8 +7485,8 @@ function intakeEnrollBanner(){
 const SCREENS = {
   pitch: {title:'MPSR', crumb:'The case for a motion preservation registry', icon:'info', nav:'The case', render:renderPitch},
   dash:  {title:'Dashboard', crumb:'Site and registry-wide overview', icon:'dash', nav:'Overview', render:renderDashboard},
-  cases: {title:'Cases', crumb:'All enrolled cases', icon:'list', nav:'Cases', render:renderCases},
-  case:  {title:'Case record', crumb:'Operative, radiographic and PROM history', icon:'list', hidden:true, render:renderCase},
+  cases: {title:'Patients', crumb:'Everyone enrolled in the registry', icon:'list', nav:'Patients', render:renderCases},
+  case:  {title:'Patient record', crumb:'Choose a section, then the detail you need', icon:'list', hidden:true, render:renderCase},
   intake:{title:'Patient intake', crumb:'Front desk on iPad: document, patient details, films', icon:'tablet', nav:'Patient intake', render:renderIntake},
   new:   {title:'Enroll case', crumb:'Operative record and construct builder', icon:'plus', nav:'Enroll case', render:renderNew},
   risk:  {title:'Risk calculator', crumb:'Point-of-care prediction from the registry cohort', icon:'dash', nav:'Risk calculator', render:renderRisk},
@@ -7340,12 +7507,12 @@ const SCREENS = {
   login: {title:'Switch account', crumb:'Choose who you are signed in as', icon:'cohort', hidden:true, render:renderLogin},
 };
 const NAV_SECTIONS = [
-  {label:'Start here', keys:['pitch']},
-  {label:'Registry', keys:['dash','cases','intake','new','risk']},
-  {label:'Follow-up', keys:['radio','proms','epro']},
-  {label:'Operations', keys:['quality','sites','bench','users']},
-  {label:'Analysis', keys:['reports','access','dose','cohort','planner','model']},
+  {label:'Registry', keys:['dash','cases','intake','new']},
+  {label:'Follow-up', keys:['proms','radio','epro']},
+  {label:'Operations', keys:['quality','sites','users']},
+  {label:'More', more:true, keys:['reports','bench','risk','access','dose','cohort','planner','model','pitch']},
 ];
+let navMoreOpen = (()=>{ try{ return localStorage.getItem('gsasg_nav_more')==='1'; }catch(e){ return false; } })();
 let current='pitch';
 function buildNav(){
   const box=$('#navlist'); box.innerHTML='';
@@ -7353,7 +7520,13 @@ function buildNav(){
   const oq=allQueries().filter(x=>x.status==='Open').length;
   const iq=intakeVisibleQueue().length;
   NAV_SECTIONS.forEach(sec=>{
-    box.append(el('div',{class:'navgroup'},sec.label));
+    if(sec.more){
+      const open = navMoreOpen || sec.keys.includes(current);
+      box.append(el('button',{class:'navgroup navmore',type:'button','aria-expanded':String(open),
+        onclick:()=>{ navMoreOpen=!open; try{ localStorage.setItem('gsasg_nav_more', navMoreOpen?'1':'0'); }catch(e){} buildNav(); },
+        html:`<span>${sec.label}</span><svg viewBox="0 0 12 12" fill="none"><path d="M4.5 2.5L8 6l-3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`}));
+      if(!open) return;
+    } else box.append(el('div',{class:'navgroup'},sec.label));
     sec.keys.forEach(k=>{
       const s=SCREENS[k];
       if(s.iniOnly && !isINI()) return;
@@ -7398,10 +7571,11 @@ $('#burger').addEventListener('click',()=>document.body.classList.toggle('navope
 $('#scrim').addEventListener('click',closeNav);
 
 /* theme */
+const setTheme = t => { document.documentElement.setAttribute('data-theme', t); $('#themeBtn').textContent = t==='dark'? 'Switch to light':'Switch to dark'; };
+try{ const t=localStorage.getItem('gsasg_theme'); if(t==='dark'||t==='light') setTheme(t); }catch(e){}
 $('#themeBtn').addEventListener('click',()=>{
-  const dark = document.documentElement.getAttribute('data-theme')==='dark';
-  document.documentElement.setAttribute('data-theme', dark?'light':'dark');
-  $('#themeBtn').textContent = dark? 'Switch to dark':'Switch to light';
+  const t = document.documentElement.getAttribute('data-theme')==='dark'? 'light':'dark';
+  setTheme(t); try{ localStorage.setItem('gsasg_theme',t); }catch(e){}
   go(current);
 });
 $('#brandGlyph').innerHTML = iniMark(34);
