@@ -539,9 +539,9 @@ table.tbl td.mono{font-variant-numeric:tabular-nums;font-size:12.5px}
 
 .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:34px}
 @media(max-width:900px){.nums{grid-template-columns:1fr}}
-.num{border-left:2px solid var(--s1);padding:2px 0 2px 18px}
-.num.warnb{border-left-color:var(--warn)}
-.num.critb{border-left-color:var(--crit)}
+.nums>.num{border-left:2px solid var(--s1);padding:2px 0 2px 18px}
+.nums>.num.warnb{border-left-color:var(--warn)}
+.nums>.num.critb{border-left-color:var(--crit)}
 .num .n{font-size:40px;font-weight:650;letter-spacing:-0.035em;line-height:1;font-variant-numeric:tabular-nums}
 .num .t{margin-top:11px;font-size:13.5px;color:var(--ink-2);line-height:1.58}
 .num .t b{color:var(--ink);font-weight:600}
@@ -690,6 +690,13 @@ body.ikfocus .burger{display:none !important}
 .ikprog{height:6px;border-radius:3px;background:var(--grid);overflow:hidden;margin-top:10px}
 .ikprog i{display:block;height:100%;background:var(--s3);width:0;transition:width .3s}
 
+.ptabs{display:flex;gap:4px;border-bottom:1px solid var(--border);overflow-x:auto}
+.ptabs button{background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;padding:10px 14px;font:inherit;font-size:14.5px;color:var(--ink-2);cursor:pointer;white-space:nowrap;display:flex;gap:8px;align-items:center}
+.ptabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--s1);font-weight:600}
+.ptabn{font-size:12px;color:var(--muted);font-weight:500}
+.ptabnote{margin:12px 0 4px !important;font-size:13px}
+.pclose{color:var(--crit);font-weight:550}
+table.tbl td{vertical-align:middle}
 /* ============================ case hub ============================ */
 .hubtop{display:grid;grid-template-columns:minmax(250px,300px) minmax(0,1fr) minmax(230px,290px);gap:18px;align-items:start}
 .hubhead{font-size:18px;font-weight:650;letter-spacing:-.01em;margin:4px 0 10px;color:var(--ink)}
@@ -4447,85 +4454,99 @@ function corCohortCard(){
 }
 
 /* ====================== PROMS / FOLLOW-UP ENGINE ====================== */
+let promTab = 'due';
 function renderProms(){
-  const queue = dueNow();
-  const missed = [];
-  for(const c of CASES) for(const tp of TIMEPOINTS){
-    if(tp.k==='pre') continue;
-    if(fuStatus(c,tp.k)==='missed') missed.push({c,tp});
-  }
-  const matrixCases = [...CASES].sort((a,b)=>b.daysSince-a.daysSince).slice(0,16);
+  const DAY = 864e5;
   const tps = TIMEPOINTS.filter(t=>t.k!=='pre');
+  const at = (c,days) => new Date(c.date.getTime() + days*DAY);
+  const win = k => DUE_WINDOW[k]||60;
+  const rel = n => n===0? 'today' : n>0? `in ${n} day${n===1?'':'s'}` : `${-n} day${n===-1?'':'s'} ago`;
+  const who = c => el('div',{}, el('div',{style:'font-weight:600'}, lastFirst(c.name)),
+    el('div',{class:'hint',style:'margin:0;font-size:12px'}, `${c.id} · ${c.region} · ${c.surgeon}`));
+  const contact = c => [c.phone? 'SMS' : null, c.email? 'Email' : null].filter(Boolean).join(' + ') || 'Phone call';
 
-  const matrix = el('table',{class:'tbl'});
-  matrix.append(el('thead',{}, el('tr',{},
-    el('th',{},'Case'), el('th',{},'Construct'),
-    tps.map(t=>el('th',{class:'num'},t.label)))));
-  const mb=el('tbody',{});
-  matrixCases.forEach(c=>{
-    mb.append(el('tr',{class:'clickable',onclick:()=>openCase(c.id)},
-      el('td',{},c.id),
-      el('td',{}, el('span',{class:'tag '+(c.construct.hybrid?'o':'b')},
-        c.construct.region+' · '+(c.construct.hybrid?'hybrid':c.construct.family))),
-      tps.map(t=>{
-        const s=fuStatus(c,t.k);
-        const col = s==='captured'?CSS('--good'):s==='due'?CSS('--warn'):s==='missed'?CSS('--crit'):CSS('--grid');
-        return el('td',{class:'num'},
-          el('span',{title:`${t.label}: ${s}`,
-            style:`display:inline-block;width:11px;height:11px;border-radius:3px;background:${col}`}));
-      })));
-  });
-  matrix.append(mb);
+  const due = dueNow().map(q=>({...q, closes: q.tp.days + win(q.tp.k) - q.c.daysSince}))
+    .sort((a,b)=>a.closes-b.closes);
+  const soon = [];
+  const missed = [];
+  for(const c of CASES) for(const tp of tps){
+    const s = fuStatus(c,tp.k);
+    if(s==='future' && tp.days - c.daysSince <= 30) soon.push({c,tp,opens:tp.days - c.daysSince});
+    if(s==='missed') missed.push({c,tp,closed:c.daysSince - tp.days - win(tp.k)});
+  }
+  soon.sort((a,b)=>a.opens-b.opens);
+  missed.sort((a,b)=>a.closed-b.closed);
 
+  const tabs = [['due','Due now',due.length],['soon','Next 30 days',soon.length],['missed','Missed',missed.length],['all','All patients',CASES.length]];
+  const body = el('div',{});
+  const tabBar = el('div',{class:'ptabs',role:'tablist'});
+  const sendBtn = (c,tp,label='Send link') => el('button',{class:'btn sec sm',type:'button',
+    onclick:e=>{ e.stopPropagation(); toast(`Questionnaire link queued for ${lastFirst(c.name)} (${TP[tp.k].label})`); }}, label);
+
+  function draw(){
+    tabBar.innerHTML='';
+    tabs.forEach(([k,t,n])=>tabBar.append(el('button',{type:'button',role:'tab','aria-selected':String(promTab===k),
+      onclick:()=>{ promTab=k; draw(); }}, t, el('span',{class:'ptabn'}, String(n)))));
+    body.innerHTML='';
+    if(promTab==='due') body.append(
+      el('p',{class:'hint ptabnote'},'Questionnaires that can be collected now. Soonest to close first.'),
+      tableEl([{label:'Patient',key:'p'},{label:'Visit',key:'t'},{label:'Window closes',key:'w'},{label:'Send by',key:'m'},{label:'',key:'a'}],
+        due.map(q=>({p:who(q.c), t:TP[q.tp.k].label,
+          w: el('span',{class: q.closes<=7? 'pclose':''}, `${dateStr(at(q.c,q.tp.days+win(q.tp.k)))} · ${rel(q.closes)}`),
+          m: contact(q.c),
+          a: el('div',{class:'row',style:'gap:6px;justify-content:flex-end;flex-wrap:nowrap'}, sendBtn(q.c,q.tp),
+               el('button',{class:'btn sm',type:'button',onclick:e=>{ e.stopPropagation(); openCase(q.c.id); caseHub={tile:'visits',sub:'prom'}; go('case'); }},'Enter scores')),
+          __click:()=>openCase(q.c.id)})), {empty:'Nothing due right now.'}));
+    if(promTab==='soon') body.append(
+      el('p',{class:'hint ptabnote'},'Visits whose window opens in the next 30 days. Links go out automatically on the day it opens.'),
+      tableEl([{label:'Patient',key:'p'},{label:'Visit',key:'t'},{label:'Window opens',key:'w'},{label:'Send by',key:'m'}],
+        soon.map(q=>({p:who(q.c), t:TP[q.tp.k].label, w:`${dateStr(at(q.c,q.tp.days))} · ${rel(q.opens)}`, m:contact(q.c),
+          __click:()=>openCase(q.c.id)})), {empty:'Nothing opens in the next 30 days.'}));
+    if(promTab==='missed') body.append(
+      el('p',{class:'hint ptabnote'},'The window closed before scores came in. These stay in the record as missed. A late questionnaire can still be sent and is stored as out of window.'),
+      tableEl([{label:'Patient',key:'p'},{label:'Visit',key:'t'},{label:'Window closed',key:'w'},{label:'',key:'a'}],
+        missed.slice(0,60).map(q=>({p:who(q.c), t:TP[q.tp.k].label, w:`${dateStr(at(q.c,q.tp.days+win(q.tp.k)))} · ${rel(-q.closed)}`,
+          a: el('div',{style:'text-align:right'}, sendBtn(q.c,q.tp,'Send late')), __click:()=>openCase(q.c.id)})), {empty:'No missed visits.'}),
+      missed.length>60? el('p',{class:'hint'},`Showing the 60 most recent of ${missed.length}.`) : null);
+    if(promTab==='all') body.append(
+      el('p',{class:'hint ptabnote'},'Where each patient stands. Open a row for the full questionnaire history.'),
+      tableEl([{label:'Patient',key:'p'},{label:'Surgery',key:'s',mono:true},{label:'Collected',key:'n'},{label:'Last collected',key:'l'},{label:'Next visit',key:'x'}],
+        CASES.slice().sort((a,b)=>lastFirst(a.name).localeCompare(lastFirst(b.name))).map(c=>{
+          const past = tps.filter(t=>t.days<=c.daysSince);
+          const got = past.filter(t=>c.proms[t.k]);
+          const lp = latestProm(c);
+          const nx = tps.find(t=>t.days>c.daysSince) || null;
+          const dueT = tps.find(t=>fuStatus(c,t.k)==='due');
+          return {p:who(c), s:dateStr(c.date), n:`${got.length} of ${past.length}`,
+            l: lp? TP[lp.k].label : '—',
+            x: dueT? el('span',{class:'pclose'}, `${TP[dueT.k].label} — due now`) : nx? `${TP[nx.k].label} · ${dateStr(at(c,nx.days))}` : 'Follow-up complete',
+            __click:()=>openCase(c.id)};
+        })));
+  }
+  draw();
+
+  const rates = tps.map(t=>({t, r:fuRate(t.k)})).filter(x=>x.r.d>0);
   const instruments = [
-    ['ODI 2.1a','Lumbar function','Pre-op → 10 yr','Primary endpoint, lumbar'],
-    ['NDI','Cervical function','Pre-op → 10 yr','Primary endpoint, cervical'],
-    ['NRS back / neck','Axial pain 0–10','Pre-op → 10 yr','Co-primary'],
-    ['NRS leg / arm','Limb pain 0–10','Pre-op → 10 yr','Co-primary'],
-    ['EQ-5D-5L','Utility, health economics','Pre-op → 10 yr','Payer and HTA submissions'],
-    ['PROMIS-10 Global','General health','Pre-op, 1 yr, 5 yr','ASR cross-comparability'],
-    ['Return to work','Occupational outcome','6 mo → 10 yr','Employer and payer value case'],
-    ['Satisfaction / would repeat','Patient experience','1 yr → 10 yr','Secondary'],
+    ['ODI 2.1a','Lumbar function','Pre-op to 10 yr'],
+    ['NDI','Cervical function','Pre-op to 10 yr'],
+    ['NRS back / neck','Axial pain 0–10','Pre-op to 10 yr'],
+    ['NRS leg / arm','Limb pain 0–10','Pre-op to 10 yr'],
+    ['EQ-5D-5L','Health utility','Pre-op to 10 yr'],
+    ['PROMIS-10 Global','General health','Pre-op, 1 yr, 5 yr'],
+    ['Return to work','Occupation','6 mo to 10 yr'],
+    ['Satisfaction / would repeat','Experience','1 yr to 10 yr'],
   ];
 
   return el('div',{},
-    el('div',{class:'sect'},
-      el('h2',{},'Patient-reported outcomes and the follow-up engine'),
-      el('p',{},'Long-horizon capture is the registry’s hardest operational problem and its main scientific asset. Every timepoint has a window; anything inside the window is actionable, anything past it is recorded as missed rather than silently dropped.')),
-
-    el('div',{class:'grid g4'},
-      tile('Inside window now', String(queue.length), 'Actionable this week'),
-      tile('Past window', String(missed.length), 'Recorded as missed, not dropped'),
-      tile('5-year capture', `${fmt(fuRate('5y').rate,0)}<small>%</small>`, `${fuRate('5y').n}/${fuRate('5y').d} eligible`),
-      tile('10-year capture', `${fmt(fuRate('10y').rate,0)}<small>%</small>`, `${fuRate('10y').n}/${fuRate('10y').d} eligible`)),
-
-    el('div',{class:'mt'},
-      card('Capture matrix','Most mature cases first. Green captured, amber inside window, red past window, gray not yet due.',
-        el('div',{style:'overflow-x:auto'},matrix))),
-
+    el('div',{class:'card',style:'padding:0;overflow:hidden'}, el('div',{style:'padding:14px 18px 0'}, tabBar), el('div',{style:'padding:4px 18px 16px'}, body)),
     el('div',{class:'grid g21 mt'},
-      card('Action queue','Ordered by days past target. In production each row fires an email/SMS sequence and a coordinator task.',
-        tableEl([{label:'Case',key:'id'},{label:'Timepoint',key:'t'},{label:'Days past',key:'d',num:true,mono:true},
-                 {label:'Contact',key:'c'},{label:'',key:'a'}],
-          queue.slice(0,12).map(q=>({
-            id:q.c.id, t:TP[q.tp.k].label, d:'+'+q.overdue,
-            c: pick(['Email + SMS','Email','SMS','Portal + call']),
-            a: el('button',{class:'btn sec sm',type:'button',
-              onclick:ev=>{ev.stopPropagation();toast('Reminder queued for '+q.c.id);}},'Send'),
-            __click:()=>openCase(q.c.id)
-          })), {empty:'Queue clear'})),
-      card('Instrument set','Aligned to the American Spine Registry’s PROM set where possible, so cases stay comparable, plus the motion-specific additions.',
-        tableEl([{label:'Instrument',key:'i'},{label:'Domain',key:'d'},{label:'Schedule',key:'s'}],
-          instruments.map(([i,d,s])=>({i:el('strong',{},i),d,s}))))),
-
-    el('div',{class:'mt'},
-      card('Why the window matters',null,
-        el('div',{class:'banner'},
-          el('span',{html:ICON.info}),
-          el('div',{html:`Follow-up in long-term spine registries typically falls sharply after the first year.
-            The registry's target is <b>80% capture at every timepoint</b> and <b>70% or more at five years</b>,
-            which would make it one of the most complete motion-preservation datasets available.`}))))
-  );
+      card('Collection rate by visit','Patients past each visit who returned questionnaires. Target is 80% at every visit.',
+        tableEl([{label:'Visit',key:'t'},{label:'Eligible',key:'d',num:true,mono:true},{label:'Collected',key:'n',num:true,mono:true},{label:'Rate',key:'r',num:true,mono:true}],
+          rates.map(({t,r})=>({t:t.label, d:String(r.d), n:String(r.n),
+            r: el('span',{class: r.rate<70? 'pclose' : ''}, fmt(r.rate,0)+'%')})))),
+      card('Questionnaires','The same set as the American Spine Registry where possible, so results stay comparable.',
+        tableEl([{label:'Instrument',key:'i'},{label:'Measures',key:'d'},{label:'When',key:'s'}],
+          instruments.map(([i,d,s])=>({i:el('strong',{},i),d,s:el('span',{style:'white-space:nowrap'},s)}))))));
 }
 
 /* ============================ COHORT ============================ */
@@ -7460,7 +7481,7 @@ const SCREENS = {
   new:   {title:'Enroll case', crumb:'Operative record and construct builder', icon:'plus', nav:'Enroll case', render:renderNew},
   risk:  {title:'Risk calculator', crumb:'Point-of-care prediction from the registry cohort', icon:'dash', nav:'Risk calculator', render:renderRisk},
   radio: {title:'Radiographic', crumb:'Segmental motion, ossification, adjacent levels', icon:'xray', nav:'Radiographic', render:renderRadio},
-  proms: {title:'PROMs & follow-up', crumb:'Instruments, schedule and capture', icon:'survey', nav:'PROMs & follow-up', render:renderProms},
+  proms: {title:'Follow-up', crumb:'Who needs questionnaires, and when', icon:'survey', nav:'Follow-up', render:renderProms},
   quality:{title:'Data quality', crumb:'Queries, validation rules and audit trail', icon:'check', nav:'Data quality', render:renderQuality},
   sites: {title:'Sites & screening', crumb:'Site scorecards, enrollment funnel and external linkage', icon:'cohort', nav:'Sites & screening', render:renderSites},
   dose:  {title:'Motion & outcome', crumb:'Dose-response: does preserved motion protect the adjacent level?', icon:'dash', nav:'Motion & outcome', render:renderDose},
