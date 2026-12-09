@@ -616,6 +616,29 @@ table.tbl td.mono{font-variant-numeric:tabular-nums;font-size:12.5px}
 .close .cta .alt{background:transparent;color:#a9c2c3;border-color:rgba(230,240,239,.26)}
 
 /* ============================ iPad intake ============================ */
+.cap{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:600px){.cap{grid-template-columns:1fr}}
+.capt{min-height:150px;border:1px solid var(--border);border-radius:14px;background:var(--surface);display:flex;flex-direction:column;align-items:flex-start;
+  justify-content:flex-start;gap:6px;padding:20px 22px;cursor:pointer;text-align:left;font:inherit;color:var(--ink);box-shadow:0 1px 3px rgba(16,24,40,.05)}
+.capt:hover{border-color:var(--s1)}
+.capt svg{width:36px;height:36px;color:var(--s1);margin-bottom:6px}
+.capt b{font-size:19px;letter-spacing:-.01em}
+.capt .capsub{color:var(--ink-2);font-size:14px;line-height:1.45}
+.capt.rec{border-color:var(--crit);box-shadow:0 0 0 3px color-mix(in srgb,var(--crit) 22%,transparent)}
+.capt.rec svg{color:var(--crit);animation:recpulse 1.2s ease-in-out infinite}
+@keyframes recpulse{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.capt.rec svg{animation:none}}
+.capsrc{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 4px;font-size:14px}
+.capbox{margin-top:16px}
+.capbox summary{cursor:pointer;font-size:15px;padding:2px 0 10px}
+.capdemo{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 4px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:42px;padding:8px 15px;border-radius:21px;border:1px solid var(--border);background:var(--surface-2);font:inherit;font-size:14.5px;cursor:pointer;color:var(--ink);display:inline-flex;align-items:center}
+.chip[aria-pressed="true"],.chip.on{background:var(--s1);color:#fff;border-color:var(--s1)}
+.svrow{display:grid;grid-template-columns:72px minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:center;margin-top:10px}
+@media (max-width:600px){.svrow{grid-template-columns:1fr}}
+.autocard{box-shadow:0 0 0 2px color-mix(in srgb,var(--s3) 45%,transparent)}
+
 .ik{max-width:1000px;margin:0 auto;padding-bottom:96px}
 .ik .inp,.ik select.inp{font-size:17px;padding:12px 14px;min-height:50px;border-radius:9px}
 .ik textarea.inp{min-height:180px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;line-height:1.5}
@@ -6883,9 +6906,11 @@ function newIntake(){
     textOk:'Yes', language:'English',
     heightCm:'', weightKg:'', ethnicity:'', race:'', payer:'', referrer:'',
     doctorInCharge: scopedSurgeons()[0]||'', region:'', dx:'', symptomMonths:'',
+    tobaccoStatus:'', tobaccoPackYears:'', alcoholStatus:'', cannabisStatus:'', comorbidities:[], meds:[],
+    priorAuth:'', setting:'', surgery:{date:'', levels:{}},
     timepoint:'Pre-op', studyDate:'', images:[], docs:[], auto:{}};
 }
-function intakeLoad(){ try{ const s=localStorage.getItem(INTAKE_CUR_KEY); const o=s&&JSON.parse(s); return o&&o.id? o : null; }catch(e){ return null; } }
+function intakeLoad(){ try{ const s=localStorage.getItem(INTAKE_CUR_KEY); const o=s&&JSON.parse(s); return o&&o.id? Object.assign(newIntake(), o) : null; }catch(e){ return null; } }
 function intakeSave(){ try{ localStorage.setItem(INTAKE_CUR_KEY, JSON.stringify(intake)); }catch(e){} }
 function intakeQueue(){ try{ const q=JSON.parse(localStorage.getItem(INTAKE_Q_KEY)||'[]'); return Array.isArray(q)? q : []; }catch(e){ return []; } }
 function intakeQueueSet(q){ try{ localStorage.setItem(INTAKE_Q_KEY, JSON.stringify(q)); }catch(e){} }
@@ -6933,9 +6958,10 @@ function ikRace(s){
 /* Returns {field: {v, src}} for everything it can find. Labelled lines win
    over free text, and the first match of each field is kept. */
 function ikParse(text){
-  const t=String(text||'').replace(/\r/g,'');
+  const t=String(text||'').replace(/\r/g,'').replace(/(\d)(st|nd|rd|th)\b/gi,'$1');
   const out={}; let m;
-  const put=(k,v,src)=>{ if(v!=null && String(v).trim()!=='' && !(k in out)) out[k]={v:String(v).trim(), src:String(src||'').replace(/\s+/g,' ').trim().slice(0,90)}; };
+  const put=(k,v,src)=>{ if(v==null || (typeof v==='string' && v.trim()==='') || (k in out)) return;
+    out[k]={v: typeof v==='string'? v.trim() : v, src:String(src||'').replace(/\s+/g,' ').trim().slice(0,110)}; };
   const END='(?=\\s{2,}|\\t|$)';
   const lab=(re)=>t.match(re);
 
@@ -6990,16 +7016,252 @@ function ikParse(text){
     const mo = /^w/.test(u)? Math.max(1,Math.round(n/4.35)) : /^y/.test(u)? Math.round(n*12) : Math.round(n);
     put('symptomMonths', String(mo), m[0]);
   }
+  ikParseMore(t, out, put);
   return out;
 }
+/* Operation, health history and coverage, read from free text or dictation. */
+function ikSentence(t, re){ const s=t.split(/[.;\n]+/).find(x=>re.test(x)); return s? s.trim() : ''; }
+function ikNegated(sentence, idx){ return /\b(no|denies|denied|negative for|without|not|never had)\b[^,]*$/i.test(sentence.slice(Math.max(0,idx-40), idx)); }
+const IK_TXK = [
+  ['facet', /\bTOPS\b|facet arthroplasty|facet replacement/i],
+  ['interspinous', /coflex|interspinous/i],
+  ['dynamic', /dynesys|dynamic stabili[sz]ation|\bDSS\b|cosmic/i],
+  ['adr', /disc replacement|disc arthroplasty|arthroplasty|\bADR\b|\bTDR\b|\bCDA\b|\bTDA\b|mobi-?\s?c\b|prestige|prodisc|\bM6\b|simplify disc|secure-?c|baguera|activ-?l/i],
+  ['fusion', /fusion|arthrodesis|\bACDF\b|\bTLIF\b|\bALIF\b|\bLLIF\b|\bPLIF\b|\bXLIF\b|interbody|\bcage\b/i],
+  ['decomp', /laminectomy|laminotomy|foraminotomy|decompression|discectomy/i],
+];
+function ikDevice(tx, region, seg){
+  const esc_ = s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/[- ]/g,'[-\\s]?');
+  const hit = deviceList(tx, region).find(([n])=>new RegExp(esc_(n),'i').test(seg));
+  if(hit) return hit[0];
+  if(tx==='fusion'){
+    if(region==='Cervical') return 'ACDF cage + plate';
+    if(/\bALIF\b|anterior lumbar/i.test(seg)) return /stand-?\s?alone/i.test(seg)? 'Standalone ALIF' : 'ALIF cage + plate';
+    if(/\bLLIF\b|\bXLIF\b|lateral/i.test(seg)) return 'LLIF cage + PS';
+    if(/\bTLIF\b|\bPLIF\b|transforaminal|posterior lumbar/i.test(seg)) return 'TLIF cage + PS';
+  }
+  if(tx==='facet') return 'TOPS System';
+  if(tx==='interspinous') return 'coflex';
+  return '';
+}
+function ikParseMore(t, out, put){
+  let m;
+  /* spoken name and date of birth ("patient Daniel Brennan, born July 22 1971") */
+  if(!out.name && (m=t.match(/\b(?:[Pp]atient(?:'s)?\s+name\s+is|[Tt]his\s+is|[Pp]atient)\s+([A-Z][a-z'\-]+(?:\s+[A-Z][a-z'\-]+){1,2})\b/))) put('name', m[1], m[0]);
+  if(!out.dob && (m=t.match(/\bborn(?:\s+on)?\s+(\d{1,4}[\/\-.]\d{1,2}[\/\-.]\d{1,4}|[A-Za-z]{3,9}\.?\s+\d{1,2},?\s+\d{4})/i))){ const d=ikDate(m[1]); if(d) put('dob',d,m[0]); }
+
+  /* operation: levels, what was done at each, device, date */
+  const levels={}; let firstSrc='';
+  const LRE=/\b([CL])\s?(\d)\s*(?:-|–|\/|\s|to|through)\s*([CTLS])?\s?(\d)\b/gi;
+  t.split(/[.;\n]+/).forEach(sent=>{
+    const hits=[...sent.matchAll(LRE)].map(x=>{
+      const A=x[1].toUpperCase(), n1=+x[2], n2=+x[4];
+      let B=(x[3]||A).toUpperCase();
+      if(A==='C' && n1===7 && n2===1) B='T';
+      if(A==='L' && n1===5 && n2===1) B='S';
+      return {key:`${A}${n1}-${B}${n2}`, i:x.index, end:x.index+x[0].length};
+    }).filter(h=>CERV.includes(h.key)||LUMB.includes(h.key));
+    hits.forEach((h,j)=>{
+      /* what follows the level ("C5-C6 disc replacement"), else what precedes it ("ACDF at C6-C7") */
+      const after = sent.slice(h.i, j<hits.length-1? hits[j+1].i : sent.length);
+      const before = sent.slice(j===0? 0 : hits[j-1].end, h.i);
+      let seg = after, tx = (IK_TXK.find(([,re])=>re.test(after))||[])[0];
+      if(!tx){ seg = before; tx = (IK_TXK.find(([,re])=>re.test(before))||[])[0]; }
+      if(!tx || levels[h.key]) return;
+      if(/\b(planned|plan for|recommend|consider|candidate|discussed|stenosis|herniation|shows)\b/i.test(seg) && !/\b(performed|underwent|placed|implanted|procedure|operation|s\/p|status post)\b/i.test(sent)) return;
+      const region = CERV.includes(h.key)? 'Cervical' : 'Lumbar';
+      levels[h.key] = {tx, device: ikDevice(tx, region, seg)};
+      if(!firstSrc) firstSrc = sent.trim();
+    });
+  });
+  let sdate='';
+  if((m=t.match(/\b(?:date\s+of\s+(?:surgery|procedure|operation)|DOS|surgery\s+date|procedure\s+date|operated\s+on)\s*[:\-]?\s*(\d{1,4}[\/\-.]\d{1,2}[\/\-.]\d{1,4}|[A-Za-z]{3,9}\.?\s+\d{1,2},?\s+\d{4})/i))) sdate = ikDate(m[1])||'';
+  if(Object.keys(levels).length || sdate){
+    put('surgery', {date:sdate, levels}, firstSrc || (m&&m[0]) || '');
+    if(!out.region && Object.keys(levels).length){ const k=Object.keys(levels)[0]; put('region', CERV.includes(k)?'Cervical':'Lumbar', firstSrc); }
+  }
+
+  /* tobacco, alcohol, cannabis */
+  const sm = [['Never',/never smok|non-?smoker|denies (?:any )?(?:tobacco|smoking|cigarette)|no (?:tobacco|smoking)\b|does not smoke|doesn't smoke/i],
+              ['Former',/former smoker|ex-?smoker|quit smoking|stopped smoking|former tobacco|previous smoker/i],
+              ['Current',/current(?:ly)? smok|\bsmokes\b|active smoker|\bsmoker\b|vapes|vaping/i]];
+  for(const [v,re] of sm){ if(re.test(t)){ put('tobaccoStatus', v, ikSentence(t,re)); break; } }
+  if((m=t.match(/(\d+(?:\.\d+)?)\s*pack[- ]?years?/i))) put('tobaccoPackYears', m[1], m[0]);
+  const al = [[ALCOHOL[0],/denies alcohol|no alcohol|does not drink|doesn't drink|non-?drinker|never drinks|abstains from alcohol/i],
+              [ALCOHOL[4],/former (?:heavy )?drinker|quit drinking|stopped drinking|in recovery from alcohol|sober for/i],
+              [ALCOHOL[3],/heavy (?:alcohol|drink)|alcohol (?:abuse|use disorder)|daily heavy/i],
+              [ALCOHOL[2],/(?:drinks|alcohol)[^.\n]{0,25}(?:daily|every day|most days|moderate)|moderate (?:alcohol|drink)/i],
+              [ALCOHOL[1],/(?:drinks?|alcohol)[^.\n]{0,25}(?:occasional|socially|rarely|weekends?|once a week)|occasional (?:alcohol|drink)|social drinker/i]];
+  for(const [v,re] of al){ if(re.test(t)){ put('alcoholStatus', v, ikSentence(t,re)); break; } }
+  const cn = [['Never',/no (?:cannabis|marijuana|THC)|denies (?:cannabis|marijuana|recreational drug|drug use)|never used (?:cannabis|marijuana)/i],
+              ['Daily',/(?:cannabis|marijuana|THC)[^.\n]{0,20}daily|daily (?:cannabis|marijuana)/i],
+              ['Weekly',/(?:cannabis|marijuana|THC)[^.\n]{0,20}weekly|weekly (?:cannabis|marijuana)/i],
+              ['Former',/former (?:cannabis|marijuana)|quit (?:cannabis|marijuana)|stopped (?:cannabis|marijuana)/i],
+              ['Occasional',/cannabis|marijuana|\bTHC\b/i]];
+  for(const [v,re] of cn){ if(re.test(t)){ put('cannabisStatus', v, ikSentence(t,re)); break; } }
+
+  /* conditions and medications, skipping negated mentions ("denies diabetes") */
+  const findAll = (pairs) => { const got=[]; let src='';
+    t.split(/[.;\n]+/).forEach(sent=>pairs.forEach(([name,re])=>{
+      const x = sent.match(re); if(!x || got.includes(name) || ikNegated(sent, x.index)) return;
+      got.push(name); if(!src) src=sent.trim(); }));
+    return {got, src}; };
+  const COND_RE = [['Diabetes mellitus',/diabet|\bT2DM\b|\bDM2?\b|\bNIDDM\b|\bIDDM\b/i],['Hypertension',/hypertension|\bHTN\b|high blood pressure/i],
+    ['Coronary artery disease',/coronary|\bCAD\b|myocardial infarction|\bNSTEMI\b|\bSTEMI\b|cardiac stent/i],['COPD / asthma',/\bCOPD\b|asthma|emphysema/i],
+    ['Osteoporosis / osteopenia',/osteopor|osteopen/i],['Rheumatoid arthritis',/rheumatoid/i],['Chronic kidney disease',/\bCKD\b|chronic kidney|renal insufficiency/i],
+    ['Obesity (BMI ≥ 30)',/\bobes/i],['Depression',/\bdepress(?:ion|ive)/i],['Anxiety disorder',/anxiety/i],['Fibromyalgia / central sensitization',/fibromyalgia/i],
+    ['Thyroid disease',/thyroid/i],['Malignancy (current or prior)',/cancer|malignan|carcinoma|lymphoma|melanoma/i],['Peripheral neuropathy',/peripheral neuropathy|polyneuropathy/i],
+    ['Sleep apnea',/sleep apnea|\bOSA\b/i]];
+  const conds = findAll(COND_RE);
+  if(conds.got.length) put('comorbidities', conds.got, conds.src);
+  const MED_RE = DRUGS.map(([n])=>{
+    const base=n.split(' (')[0], brands=(n.match(/\(([^)]+)\)/)||[,''])[1].split(',').map(s=>s.trim()).filter(Boolean);
+    const words=[base==='Calcium supplement'?'calcium':base, ...brands].map(s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/\s+/g,'\\s+'));
+    return [n, new RegExp('\\b(?:'+words.join('|')+')s?(?![a-z])','i')];
+  });
+  const meds = findAll(MED_RE);
+  if(meds.got.length) put('meds', meds.got, meds.src);
+
+  /* coverage and setting */
+  if((m=t.match(/\b(?:prior\s+)?auth(?:ori[sz]ation)?\b[^.\n]{0,25}?\b(approved|denied|pending|not required)/i)))
+    put('priorAuth', m[1].toLowerCase()==='not required'? 'Not required' : m[1][0].toUpperCase()+m[1].slice(1).toLowerCase(), m[0]);
+  const st = [[SETTINGS[0],/\bASC\b|ambulatory surgery|surgery cent(?:er|re)/i],[SETTINGS[1],/hospital outpatient|outpatient (?:surgery|procedure|basis)|same[- ]day discharge|discharged (?:home )?the same day/i],
+              [SETTINGS[2],/\binpatient\b|admitted (?:overnight|for)|overnight stay|post-?operative day (?:1|one)/i]];
+  for(const [v,re] of st){ if(re.test(t)){ put('setting', v, ikSentence(t,re)); break; } }
+}
+
+/* Records from other systems, turned into labelled lines the reader already understands. */
+function ikStructured(text, name){
+  const s = String(text||'').trim();
+  if(/^[{[]/.test(s)){ try{ return ikFhirText(JSON.parse(s)); }catch(e){} }
+  if(/<ClinicalDocument|urn:hl7-org:v3/i.test(s)) return ikCcdaText(s);
+  if(/\.csv$/i.test(name||'') || (s.split('\n').length>1 && s.split('\n')[0].split(',').length>=3 && !/[.!?]\s/.test(s.split('\n')[0]))) return ikCsvText(s);
+  if(/^\s*</.test(s)) return s.replace(/<[^>]+>/g,' ').replace(/[ \t]+/g,' ');
+  return s;
+}
+function ikFhirText(j){
+  const res=[]; const walk=o=>{ if(!o||typeof o!=='object') return; if(Array.isArray(o)){ o.forEach(walk); return; }
+    if(o.resourceType) res.push(o); if(o.entry) o.entry.forEach(e=>walk(e.resource)); if(o.contained) walk(o.contained); };
+  walk(j);
+  const L=[], txt=[], cc=c=>c&&(c.text||((c.coding||[])[0]||{}).display)||'';
+  res.forEach(r=>{
+    if(r.resourceType==='Patient'){
+      const n=(r.name||[])[0]||{}; if(n.family||n.given) L.push(`Patient: ${n.family||''}, ${(n.given||[]).join(' ')}`);
+      if(r.birthDate) L.push(`DOB: ${r.birthDate}`); if(r.gender) L.push(`Sex: ${r.gender}`);
+      (r.telecom||[]).forEach(tc=>{ if(tc.system==='phone') L.push(`Phone: ${tc.value}`); if(tc.system==='email') L.push(`Email: ${tc.value}`); });
+      const a=(r.address||[])[0]; if(a) L.push(`Address: ${[...(a.line||[]),a.city,a.state,a.postalCode].filter(Boolean).join(', ')}`);
+      (r.identifier||[]).forEach(id=>{ if(/"MR"/.test(JSON.stringify(id.type||{})) || /mrn/i.test(id.system||'')) L.push(`MRN: ${id.value}`); });
+      (r.extension||[]).forEach(e=>{ const tx=(e.extension||[]).find(x=>x.url==='text');
+        if(/us-core-race/.test(e.url)&&tx) L.push(`Race: ${tx.valueString}`); if(/us-core-ethnicity/.test(e.url)&&tx) L.push(`Ethnicity: ${tx.valueString}`); });
+    }
+    if(r.resourceType==='Condition' && cc(r.code)){
+      if(!L.some(x=>/^Diagnosis:/.test(x)) && /spin|lumbar|cervical|disc|stenosis|radicul|myelopath|spondyl/i.test(cc(r.code))) L.push('Diagnosis: '+cc(r.code));
+      else txt.push('History of '+cc(r.code)+'.');
+    }
+    if(/^Medication(Statement|Request)$/.test(r.resourceType) && cc(r.medicationCodeableConcept)) txt.push('Medication: '+cc(r.medicationCodeableConcept)+'.');
+    if(r.resourceType==='Procedure' && cc(r.code)) txt.push('Procedure performed: '+cc(r.code)+(r.performedDateTime? '. Date of surgery: '+r.performedDateTime.slice(0,10) : '')+'.');
+    if(r.resourceType==='Coverage'){ const p=(r.payor||[])[0]; if(p&&p.display) L.push('Insurance: '+p.display); }
+    if(r.resourceType==='Observation'){
+      const t=cc(r.code), vq=r.valueQuantity;
+      if(vq && /height/i.test(t)) L.push(`Height: ${vq.value} ${/in/i.test(vq.unit||vq.code||'')?'in':'cm'}`);
+      if(vq && /weight/i.test(t)) L.push(`Weight: ${vq.value} ${/lb/i.test(vq.unit||vq.code||'')?'lb':'kg'}`);
+      if(/smok|tobacco/i.test(t) && cc(r.valueCodeableConcept)) txt.push(cc(r.valueCodeableConcept)+'.');
+    }
+    if(r.resourceType==='DocumentReference') (r.content||[]).forEach(c=>{ if(c.attachment&&c.attachment.data){ try{ txt.push(atob(c.attachment.data)); }catch(e){} } });
+  });
+  return L.join('\n')+'\n'+txt.join('\n');
+}
+function ikCcdaText(xml){
+  let doc; try{ doc=new DOMParser().parseFromString(xml,'application/xml'); }catch(e){ return xml.replace(/<[^>]+>/g,' '); }
+  const q=(root,tag)=>root? [...root.getElementsByTagNameNS('*',tag)] : [];
+  const one=(root,tag)=>q(root,tag)[0]||null;
+  const L=[]; const pr=one(doc,'patientRole'), p=one(pr,'patient');
+  if(p){
+    const nm=one(p,'name');
+    if(nm){ const fam=((one(nm,'family')||{}).textContent||'').trim(); const giv=q(nm,'given').map(g=>g.textContent.trim()).join(' '); L.push(`Patient: ${fam}, ${giv}`); }
+    const bt=one(p,'birthTime'), v=bt&&bt.getAttribute('value'); if(v&&v.length>=8) L.push(`DOB: ${v.slice(0,4)}-${v.slice(4,6)}-${v.slice(6,8)}`);
+    const g=one(p,'administrativeGenderCode'); if(g) L.push('Sex: '+(g.getAttribute('displayName')||g.getAttribute('code')||''));
+    const race=one(p,'raceCode'); if(race&&race.getAttribute('displayName')) L.push('Race: '+race.getAttribute('displayName'));
+    const eth=one(p,'ethnicGroupCode'); if(eth&&eth.getAttribute('displayName')) L.push('Ethnicity: '+eth.getAttribute('displayName'));
+  }
+  q(pr,'telecom').forEach(tc=>{ const v=tc.getAttribute('value')||''; if(/^tel:/i.test(v)) L.push('Phone: '+v.slice(4)); if(/^mailto:/i.test(v)) L.push('Email: '+v.slice(7)); });
+  const ad=one(pr,'addr'); if(ad){ const parts=['streetAddressLine','city','state','postalCode'].flatMap(tg=>q(ad,tg).map(x=>x.textContent.trim())); if(parts.length) L.push('Address: '+parts.join(', ')); }
+  const id=one(pr,'id'); if(id&&id.getAttribute('extension')) L.push('MRN: '+id.getAttribute('extension'));
+  const body=q(doc,'section').map(s=>{ const ti=one(s,'title'), tx=one(s,'text');
+    return (ti? ti.textContent.trim()+': ' : '') + (tx? tx.textContent.replace(/\s+/g,' ').trim() : ''); }).join('\n');
+  return L.join('\n')+'\n'+body;
+}
+function ikCsvText(s){
+  const rows=s.split(/\r?\n/).filter(r=>r.trim()); if(rows.length<2) return s;
+  const split=r=>{ const out=[]; let cur='', q=false; for(const ch of r){ if(ch==='"'){ q=!q; continue; } if(ch===','&&!q){ out.push(cur); cur=''; continue; } cur+=ch; } out.push(cur); return out.map(x=>x.trim()); };
+  const h=split(rows[0]), v=split(rows[1]);
+  const MAP=[[/^(?:patient|full)?\s*name$|^patient$/i,'Patient'],[/last/i,'__last'],[/first/i,'__first'],[/dob|birth/i,'DOB'],[/sex|gender/i,'Sex'],
+    [/mrn|chart|record/i,'MRN'],[/phone|mobile|cell/i,'Phone'],[/e-?mail/i,'Email'],[/address|street/i,'Address'],[/insur|payer/i,'Insurance'],
+    [/height/i,'Height'],[/weight/i,'Weight'],[/ethnic/i,'Ethnicity'],[/race/i,'Race'],[/referr/i,'Referred by'],[/diagnos|reason|complaint/i,'Reason for visit']];
+  let first='', last=''; const L=[];
+  h.forEach((col,i)=>{ const val=v[i]; if(!val) return; const hit=MAP.find(([re])=>re.test(col));
+    if(!hit){ L.push(`${col}: ${val}`); return; }
+    if(hit[1]==='__last') last=val; else if(hit[1]==='__first') first=val; else L.push(`${hit[1]}: ${val}`); });
+  if(first||last) L.unshift(`Patient: ${last}, ${first}`);
+  return L.join('\n');
+}
+function ikReadText(file){
+  if(file.text) return file.text();
+  return new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(r.result); r.onerror=()=>rej(r.error); r.readAsText(file); });
+}
+/* Dictation with the browser's own speech recognition (Safari on iPad, Chrome). */
+let ikRec = null;
+function ikDictate(onText, onEnd){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SR) return null;
+  const r = new SR(); r.lang='en-US'; r.continuous=true; r.interimResults=true;
+  let final='';
+  r.onresult = e => { let interim=''; for(let i=e.resultIndex;i<e.results.length;i++){ const x=e.results[i]; if(x.isFinal) final+=x[0].transcript+' '; else interim+=x[0].transcript; } onText(final, interim); };
+  r.onerror = e => onEnd(e.error||'error', final);
+  r.onend = () => onEnd(null, final);
+  try{ r.start(); }catch(e){ return null; }
+  return r;
+}
+const IK_SAMPLE_DICT = `Operative note dictation. Patient Daniel Brennan, born July 22nd 1971. Date of surgery December 9th 2026. Procedure performed: C5-C6 total disc replacement with Mobi-C, and C6-C7 anterior cervical discectomy and fusion with cage and plate. No complications. Estimated blood loss 30 milliliters. Discharged home the same day. Former smoker, 10 pack-years, quit in 2015. Drinks alcohol socially on weekends. No cannabis. History of hypertension and sleep apnea, denies diabetes. Medications gabapentin, naproxen and atorvastatin. Prior authorization approved.`;
+const IK_SAMPLE_FHIR = JSON.stringify({resourceType:'Bundle', type:'collection', entry:[
+  {resource:{resourceType:'Patient', identifier:[{type:{coding:[{code:'MR'}]}, value:'NSG-311902'}],
+    name:[{family:'Okonkwo', given:['Ada']}], gender:'female', birthDate:'1968-04-09',
+    telecom:[{system:'phone', value:'(424) 555-0193'},{system:'email', value:'ada.okonkwo.demo@example.com'}],
+    address:[{line:['880 Venice Blvd'], city:'Los Angeles', state:'CA', postalCode:'90015'}],
+    extension:[{url:'http://hl7.org/fhir/us/core/StructureDefinition/us-core-race', extension:[{url:'text', valueString:'Black or African American'}]},
+               {url:'http://hl7.org/fhir/us/core/StructureDefinition/us-core-ethnicity', extension:[{url:'text', valueString:'Not Hispanic or Latino'}]}]}},
+  {resource:{resourceType:'Coverage', payor:[{display:'Medicare'}]}},
+  {resource:{resourceType:'Observation', code:{text:'Body height'}, valueQuantity:{value:165, unit:'cm'}}},
+  {resource:{resourceType:'Observation', code:{text:'Body weight'}, valueQuantity:{value:72, unit:'kg'}}},
+  {resource:{resourceType:'Observation', code:{text:'Tobacco smoking status'}, valueCodeableConcept:{text:'Never smoker'}}},
+  {resource:{resourceType:'Condition', code:{text:'Lumbar spinal stenosis with neurogenic claudication, L4-L5'}}},
+  {resource:{resourceType:'Condition', code:{text:'Osteopenia'}}},
+  {resource:{resourceType:'Condition', code:{text:'Type 2 diabetes mellitus'}}},
+  {resource:{resourceType:'MedicationStatement', medicationCodeableConcept:{text:'Metformin 500 mg'}}},
+  {resource:{resourceType:'MedicationStatement', medicationCodeableConcept:{text:'Vitamin D3'}}},
+  {resource:{resourceType:'Procedure', code:{text:'L4-L5 decompression with TOPS facet arthroplasty'}, performedDateTime:'2026-11-18'}},
+]}, null, 2);
+
+
 /* Put parsed values into the intake. A field the person already typed is kept. */
 function ikApply(found){
   let filled=0, kept=0;
   Object.entries(found).forEach(([k,{v,src}])=>{
+    if(Array.isArray(v)){
+      const before=(intake[k]||[]).length; intake[k]=[...new Set([...(intake[k]||[]), ...v])];
+      if(intake[k].length>before){ intake.auto[k]=src; filled++; } return;
+    }
+    if(k==='surgery'){
+      const S = intake.surgery = intake.surgery||{date:'',levels:{}}; let n=0;
+      Object.entries(v.levels||{}).forEach(([l,L])=>{ if(!S.levels[l]){ S.levels[l]={...L}; n++; } });
+      if(v.date && !S.date){ S.date=v.date; n++; }
+      if(n){ intake.auto.surgery=src; filled++; } return;
+    }
     const cur=intake[k];
-    const userTyped = cur!=null && String(cur).trim()!=='' && !intake.auto[k];
-    const isDefault = (k==='language' && cur==='English');
-    if(userTyped && !isDefault){ if(String(cur)!==v) kept++; return; }
+    /* whatever is already there wins, whether typed or read from an earlier source */
+    const filledAlready = cur!=null && String(cur).trim()!=='';
+    const isDefault = (k==='language' && cur==='English') || (k==='doctorInCharge' && !intake.auto[k] && !intake.docs.length);
+    if(filledAlready && !isDefault){ if(String(cur)!==v) kept++; return; }
     intake[k]=v; intake.auto[k]=src; filled++;
   });
   intakeSave();
@@ -7094,7 +7356,7 @@ async function ikAddImage(file, slot, label){
 function renderIntake(){
   if(!intake) intake = intakeLoad() || newIntake();
   const wrap = el('div',{class:'ik'});
-  const STEPS = [['Step 1','Document'],['Step 2','Patient'],['Step 3','Images'],['Step 4','Review & send']];
+  const STEPS = [['Step 1','Capture'],['Step 2','Check'],['Step 3','Films'],['Step 4','Send']];
 
   const goStep = i => { intakeStep=Math.max(0,Math.min(3,i)); draw(); try{ window.scrollTo({top:0,behavior:'instant'}); }catch(e){} };
   const pickFile = (accept, multiple, cb) => {
@@ -7145,10 +7407,10 @@ function renderIntake(){
     const miss = intakeMissing(intake);
     const autoN = Object.keys(intake.auto).length;
     barMsg.textContent =
-      intakeStep===0 ? 'Optional — you can skip straight to the patient details.'
+      intakeStep===0 ? (intake.docs.length? `${intake.docs.length} source${intake.docs.length===1?'':'s'} read — add more, or check the details` : 'Snap, upload, dictate or paste. Add as many as you like.')
     : intakeStep===2 ? `${intake.images.length} image${intake.images.length===1?'':'s'} attached`+(intake.images.length? '' : ' — films can also be added later.')
     : miss.length ? `${miss.length} required: ${miss.map(x=>x[1]).join(', ')}`
-    : autoN ? `All required fields done · ${autoN} highlighted field${autoN===1?'':'s'} to check`
+    : autoN ? `All required fields done · ${autoN} filled for you, shown in blue`
     : 'All required fields done';
   }
   function drawBar(){
@@ -7163,9 +7425,9 @@ function renderIntake(){
 
   /* ---------------- step 1: document ---------------- */
   function stepDoc(){
-    const status = el('div',{class:'hint',style:'font-size:13.5px;margin-top:10px'});
+    const status = el('div',{class:'hint',style:'font-size:13.5px;margin-top:10px;min-height:18px'});
     const prog = el('div',{class:'ikprog',style:'display:none'}, el('i',{}));
-    const ta = el('textarea',{class:'inp', placeholder:'Paste the referral, intake sheet or clinic note here…',
+    const ta = el('textarea',{class:'inp', id:'ikText', placeholder:'Text read from your photos, files and dictation appears here. You can also paste or dictate straight into this box.',
       oninput:e=>{ intakeDocText=e.target.value; }});
     ta.value = intakeDocText;
     const result = el('div',{});
@@ -7177,60 +7439,139 @@ function renderIntake(){
         el('span',{html: err? ICON.alert : ICON.check}),
         el('div',{style:'flex:1'},
           err ? el('span',{}, err)
-              : el('span',{}, el('b',{}, filled? `Filled ${filled} field${filled===1?'':'s'}. ` : 'Nothing recognisable found. '),
-                  filled? 'They are highlighted in blue on the next step — check each one against the document.' : 'Try a clearer photo, or type the details by hand.',
-                  kept? ` ${kept} field${kept===1?' was':'s were'} already typed in and kept as entered.` : '')),
+              : el('span',{}, el('b',{}, filled? `Filled ${filled} field${filled===1?'':'s'}. ` : 'Nothing new found. '),
+                  filled? 'Add another source, or check the details.' : 'Try a clearer photo, another file, or dictate the details.',
+                  kept? ` ${kept} field${kept===1?' was':'s were'} already filled and kept.` : '')),
         !err && filled ? el('button',{class:'btn sm',type:'button',onclick:()=>goStep(1)},'Check details →') : null));
     };
     const runText = (txt, srcName) => {
       const found = ikParse(txt);
       intakeFillMsg = ikApply(found);
-      if(srcName) intake.docs.push({name:srcName, at:new Date().toISOString(), fields:Object.keys(found).length});
-      intakeSave(); showResult();
+      intakeDocText = (intakeDocText.trim()? intakeDocText.trim()+'\n\n' : '') + `— ${srcName} —\n` + txt.trim();
+      ta.value = intakeDocText;
+      intake.docs.push({name:srcName, at:new Date().toISOString(), fields:Object.keys(found).length});
+      intakeSave(); showResult(); paintSources(); paintBar();
     };
     const readFile = async (file) => {
-      intakeFillMsg=null; showResult();
-      const isPdf = file.type==='application/pdf' || /\.pdf$/i.test(file.name||'');
-      status.textContent = isPdf? 'Reading the PDF…' : 'Reading the photo — the first time takes a little longer…';
+      const name = file.name||'photo';
+      const isPdf = file.type==='application/pdf' || /\.pdf$/i.test(name);
+      const isImg = /^image\//.test(file.type||'') || /\.(jpe?g|png|heic|webp)$/i.test(name);
+      status.textContent = isPdf? `Reading ${name}…` : isImg? `Reading ${name} — the first photo takes a little longer…` : `Reading ${name}…`;
       prog.style.display=''; prog.firstChild.style.width='4%';
       const onProg = p => { prog.firstChild.style.width = Math.max(4,Math.round(p*100))+'%'; };
       try{
-        const text = isPdf? await ikPdf(file, onProg) : await ikOcr(file, onProg);
-        prog.firstChild.style.width='100%';
-        intakeDocText = text; ta.value = text;
-        status.textContent = `Read ${file.name||'the photo'} — ${text.split('\n').filter(l=>l.trim()).length} lines of text. You can correct the text below and fill again.`;
-        runText(text, file.name||'photo');
+        const text = isPdf? await ikPdf(file, onProg) : isImg? await ikOcr(file, onProg) : ikStructured(await ikReadText(file), name);
+        prog.firstChild.style.width='100%'; status.textContent = `Read ${name}.`;
+        runText(text, name);
       }catch(e){
         status.textContent='';
-        intakeFillMsg = {err:'Could not read that file here ('+(e.message||e)+'). Paste the text below, or type the details on the next step.'};
-        showResult();
+        intakeFillMsg = {err:`Could not read ${name} here (${e.message||e}). Try another source, or dictate the details.`}; showResult();
       }
       setTimeout(()=>{ prog.style.display='none'; }, 700);
     };
-    const drop = el('div',{class:'drop', role:'button', tabindex:'0',
-      onclick:()=>pickFile('image/*,application/pdf,.pdf', false, fs=>readFile(fs[0])),
-      onkeydown:e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); e.currentTarget.click(); } },
-      ondragover:e=>{ e.preventDefault(); e.currentTarget.classList.add('over'); },
-      ondragleave:e=>e.currentTarget.classList.remove('over'),
-      ondrop:e=>{ e.preventDefault(); e.currentTarget.classList.remove('over'); const f=e.dataTransfer.files[0]; if(f) readFile(f); }},
-      el('span',{html:'<svg viewBox="0 0 24 24" fill="none"><rect x="3" y="6" width="18" height="14" rx="2.5" stroke="currentColor" stroke-width="1.7"/><path d="M8.5 6l1.4-2.2h4.2L15.5 6" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.6" stroke="currentColor" stroke-width="1.7"/></svg>'}),
-      el('b',{},'Photograph or upload a document'),
-      el('span',{},'Referral letter, intake sheet, insurance card, or a PDF exported from DrChrono'));
+    const readFiles = async fs => { intakeFillMsg=null; showResult(); for(const f of fs) await readFile(f); };
+
+    /* dictation */
+    const recording = !!ikRec;
+    const toggleDictation = () => {
+      if(ikRec){ try{ ikRec.stop(); }catch(e){} return; }
+      const base = intakeDocText;
+      const r = ikDictate((fin, interim)=>{ const box=document.getElementById('ikText'); if(box) box.value = (base.trim()? base.trim()+'\n\n— Dictation —\n' : '— Dictation —\n') + fin + interim; },
+        (err, fin)=>{
+          ikRec = null;
+          if(err && err!=='no-speech' && err!=='aborted'){
+            intakeFillMsg = {err: err==='not-allowed'||err==='service-not-allowed'
+              ? 'The microphone is blocked here. Open the registry in Safari on the iPad and allow the microphone, or tap the microphone on the keyboard in the text box below.'
+              : 'Dictation stopped ('+err+'). Try again, or use the microphone on the keyboard.'};
+          }
+          intakeDocText = base;
+          if(fin && fin.trim()) runText(fin, 'Dictation'); else draw();
+        });
+      if(!r){ intakeFillMsg = {err:'This browser cannot take dictation. On the iPad, tap the text box below and use the microphone on the keyboard.'}; showResult(); return; }
+      ikRec = r; draw();
+    };
+
+    const svg = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+    const capTile = (icon, title, sub, on, extra={}) => el('button',{type:'button',class:'capt'+(extra.cls||''),onclick:on},
+      el('span',{html:svg(icon)}), el('b',{},title), el('span',{class:'capsub'},sub));
+    const sources = el('div',{});
+    function paintSources(){
+      sources.innerHTML='';
+      if(!intake.docs.length) return;
+      sources.append(el('div',{class:'capsrc'}, el('b',{},'Read so far: '),
+        intake.docs.map(d=>el('span',{class:'chip on',style:'cursor:default'}, d.name))));
+    }
+    paintSources();
 
     return el('div',{},
-      el('div',{class:'card'},
-        el('h3',{},'Start from a document'),
-        el('p',{class:'lead'},'The registry reads the text and fills in the patient details for you. Anything it fills is highlighted in blue, with the line it came from, so you can check it before sending.'),
-        drop, prog, status, result),
-      el('div',{class:'card'},
-        el('h3',{},'Or paste the text'),
-        el('p',{class:'lead'},'Copy from DrChrono or an email and paste it here.'),
+      el('div',{class:'cap'},
+        capTile('<rect x="3" y="6" width="18" height="14" rx="2.5"/><path d="M8.5 6l1.4-2.2h4.2L15.5 6"/><circle cx="12" cy="13" r="3.6"/>',
+          'Photo of a note','Referral, clinic note, op note or intake sheet', ()=>pickFile('image/*', true, readFiles)),
+        capTile('<path d="M12 15V4M7.5 8.5L12 4l4.5 4.5"/><path d="M4 15v3.5A1.5 1.5 0 005.5 20h13a1.5 1.5 0 001.5-1.5V15"/>',
+          'Upload a record','PDF, C-CDA (.xml), FHIR (.json), CSV or text — from any EHR', ()=>pickFile('.pdf,.xml,.json,.csv,.txt,.cda,.ccd,.ccda,image/*,application/pdf,text/*,application/json,application/xml', true, readFiles)),
+        capTile(recording? '<rect x="7" y="7" width="10" height="10" rx="2"/>' : '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21"/>',
+          recording? 'Stop and read' : 'Dictate', recording? 'Listening… say the details, then tap to finish' : 'Say the details, or read the op note aloud', toggleDictation, {cls: recording? ' rec':''}),
+        capTile('<rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4.5h6v2.5H9z"/><path d="M9 11h6M9 14.5h4"/>',
+          'Paste text','From DrChrono, an email or a message', ()=>{ ta.scrollIntoView({behavior:'smooth',block:'center'}); setTimeout(()=>ta.focus(),300); })),
+      prog, status, result, sources,
+      el('details',{class:'card capbox',open: recording? 'open' : null},
+        el('summary',{}, el('b',{},'Text read so far'), el('span',{class:'hint',style:'margin:0 0 0 8px'},'open to paste, edit or read again')),
         ta,
         el('div',{class:'row',style:'margin-top:12px'},
-          el('button',{class:'btn',type:'button',onclick:()=>{ if(!intakeDocText.trim()){ toast('Paste some text first'); return; } runText(intakeDocText, 'Pasted text'); }},'Fill fields from this text'),
-          el('button',{class:'btn sec',type:'button',onclick:()=>{ intakeDocText=IK_SAMPLE; ta.value=IK_SAMPLE; runText(IK_SAMPLE,'Sample referral (synthetic)'); }},'Try a sample referral'))),
-      intake.docs.length ? el('div',{class:'hint',style:'font-size:13px'}, 'Documents read for this patient: '+intake.docs.map(d=>d.name).join(', ')) : null,
+          el('button',{class:'btn',type:'button',onclick:()=>{ if(!intakeDocText.trim()){ toast('Paste or dictate some text first'); return; } const txt=intakeDocText; intakeDocText=''; runText(txt,'Pasted text'); }},'Fill fields from this text'))),
+      el('div',{class:'capdemo'}, el('span',{class:'hint',style:'margin:0'},'Demo, synthetic records:'),
+        el('button',{class:'btn sec sm',type:'button',onclick:()=>runText(IK_SAMPLE,'Sample referral')},'Try a sample referral'),
+        el('button',{class:'btn sec sm',type:'button',onclick:()=>runText(IK_SAMPLE_DICT,'Sample op-note dictation')},'Try a sample dictation'),
+        el('button',{class:'btn sec sm',type:'button',onclick:()=>runText(ikStructured(IK_SAMPLE_FHIR,'record.json'),'Sample FHIR record')},'Try a sample FHIR record')),
       (showResult(), null));
+  }
+
+  /* surgery: tap the levels, then what was done and the device */
+  function surgeryCard(){
+    const S = intake.surgery || (intake.surgery={date:'',levels:{}});
+    const lv = intake.region==='Lumbar'? LUMB : intake.region==='Cervical'? CERV : null;
+    const box = el('div',{class:'card'+(intake.auto.surgery?' autocard':'')});
+    box.append(el('h3',{},'Operation'),
+      el('p',{class:'lead'},'Tap each level that was treated. Skip this if the patient has not had surgery yet.'),
+      srcNote('surgery'));
+    if(!lv){ box.append(el('div',{class:'hint'},'Choose the spine region under Visit first.')); return box; }
+    box.append(el('div',{class:'chips',style:'margin-bottom:6px'}, lv.map(l=>el('button',{type:'button',class:'chip','aria-pressed':String(!!S.levels[l]),
+      onclick:()=>{ if(S.levels[l]) delete S.levels[l]; else S.levels[l]={tx:'adr', device:''}; delete intake.auto.surgery; intakeSave(); draw(); }}, l))));
+    Object.entries(S.levels).filter(([l])=>lv.includes(l)).forEach(([l,L])=>{
+      box.append(el('div',{class:'svrow'}, el('b',{},l),
+        el('select',{class:'inp','aria-label':'Treatment at '+l, onchange:e=>{ L.tx=e.target.value; L.device=''; intakeSave(); draw(); }},
+          TX_ORDER.filter(k=>k!=='none').map(k=>el('option',{value:k, selected:L.tx===k?'selected':null}, TX[k].label))),
+        deviceList(L.tx, intake.region).length
+          ? el('select',{class:'inp','aria-label':'Device at '+l, onchange:e=>{ L.device=e.target.value; intakeSave(); }},
+              el('option',{value:''},'Device…'),
+              deviceList(L.tx, intake.region).map(([n,mf])=>el('option',{value:n, selected:L.device===n?'selected':null}, mf&&mf!=='—'? `${n} — ${mf}` : n)))
+          : el('span',{class:'hint',style:'margin:0'},'No device')));
+    });
+    box.append(el('label',{class:'f',style:'max-width:320px;margin-top:14px'}, el('span',{},'Date of surgery'),
+      el('input',{class:'inp',type:'date',value:S.date||'',oninput:e=>{ S.date=e.target.value; intakeSave(); }})));
+    return box;
+  }
+  /* health history: all taps */
+  function historyCard(){
+    intake.comorbidities = intake.comorbidities||[]; intake.meds = intake.meds||[];
+    const toggle = (arr, v) => { const i=arr.indexOf(v); if(i>=0) arr.splice(i,1); else arr.push(v); };
+    const addMed = el('select',{class:'inp',style:'max-width:360px',onchange:e=>{ if(e.target.value && !intake.meds.includes(e.target.value)) intake.meds.push(e.target.value); intakeSave(); draw(); }},
+      el('option',{value:''},'Add a medication…'), DRUGS.filter(([n])=>!intake.meds.includes(n)).map(([n,c])=>el('option',{value:n}, `${n} — ${c}`)));
+    return el('div',{class:'card'},
+      el('h3',{},'Health history'),
+      el('p',{class:'lead'},'Filled from the record where possible. Tap to change.'),
+      seg('Tobacco','tobaccoStatus',TOBACCO,{after:()=>draw()}),
+      ['Former','Current'].includes(intake.tobaccoStatus) ? el('div',{style:'max-width:240px'}, field('Pack-years','tobaccoPackYears',{type:'number',inputmode:'decimal'})) : null,
+      seg('Alcohol','alcoholStatus',ALCOHOL),
+      seg('Cannabis','cannabisStatus',CANNABIS),
+      el('div',{class:'f'+(intake.auto.comorbidities?' auto':''),style:'margin-bottom:16px'}, el('span',{class:'lab'},'Conditions'),
+        el('div',{class:'chips'}, COMORBIDITIES.map(c=>el('button',{type:'button',class:'chip','aria-pressed':String(intake.comorbidities.includes(c)),
+          onclick:e=>{ toggle(intake.comorbidities,c); delete intake.auto.comorbidities; e.currentTarget.setAttribute('aria-pressed',String(intake.comorbidities.includes(c))); intakeSave(); }}, c))),
+        srcNote('comorbidities')),
+      el('div',{class:'f'+(intake.auto.meds?' auto':'')}, el('span',{class:'lab'},'Medications'),
+        el('div',{class:'chips',style:'margin-bottom:10px'}, intake.meds.length? intake.meds.map(n=>el('button',{type:'button',class:'chip on','aria-label':'Remove '+n,
+          onclick:()=>{ toggle(intake.meds,n); delete intake.auto.meds; intakeSave(); draw(); }}, n, el('span',{style:'margin-left:8px;opacity:.75'},'✕'))) : el('span',{class:'hint',style:'margin:0'},'None recorded')),
+        addMed, srcNote('meds')));
   }
 
   /* ---------------- step 2: patient ---------------- */
@@ -7302,7 +7643,11 @@ function renderIntake(){
         field('Reason for visit','dx',{ph:'e.g. C5-C6 radiculopathy'}),
         el('div',{class:'g2'},
           field('Symptom duration (months)','symptomMonths',{type:'number',inputmode:'numeric'}),
-          field('Referring physician','referrer'))),
+          field('Referring physician','referrer')),
+        seg('Prior authorization','priorAuth',PA_RESULTS),
+        seg('Setting of care','setting',SETTINGS)),
+      surgeryCard(),
+      historyCard(),
       el('div',{class:'card'},
         el('h3',{},'Background and coverage'),
         seg('Ethnicity','ethnicity',ETHNICITY),
@@ -7418,6 +7763,11 @@ function renderIntake(){
           row('Surgeon', intake.doctorInCharge, 'doctorInCharge'),
           row('Reason for visit', intake.dx, 'dx'),
           row('Insurance', intake.payer, 'payer'),
+          row('Operation', Object.entries((intake.surgery||{}).levels||{}).map(([l,L])=>`${l} ${TX[L.tx].short}${L.device?' ('+L.device+')':''}`).join(', ')
+            + ((intake.surgery||{}).date? ' · '+intake.surgery.date : ''), 'surgery'),
+          row('Tobacco / alcohol', [intake.tobaccoStatus && 'Tobacco: '+intake.tobaccoStatus+(intake.tobaccoPackYears?' ('+intake.tobaccoPackYears+' pack-yr)':''), intake.alcoholStatus && 'Alcohol: '+intake.alcoholStatus].filter(Boolean).join(' · '), 'tobaccoStatus'),
+          row('Conditions', (intake.comorbidities||[]).join(', '), 'comorbidities'),
+          row('Medications', (intake.meds||[]).join(', '), 'meds'),
           row('Images', byTp.length? byTp.map(([t,a])=>`${t}: ${a.map(x=>x.label).join(', ')}`).join(' · ') : '', 'images')),
         miss.length ? el('div',{class:'banner crit',style:'margin-top:14px;align-items:center'}, el('span',{html:ICON.alert}),
           el('div',{style:'flex:1'}, el('b',{},'Still needed: '), miss.map(x=>x[1]).join(', ')),
@@ -7447,7 +7797,7 @@ function renderIntake(){
     const focusBtn = el('button',{class:'btn sec sm',type:'button',onclick:()=>{ document.body.classList.toggle('ikfocus'); draw(); }},
       document.body.classList.contains('ikfocus')? 'Show menu' : 'Full screen');
     wrap.append(el('div',{class:'row',style:'margin:2px 0 14px'},
-      el('div',{class:'hint',style:'flex:1;min-width:0;font-size:13.5px;margin:0'},'For the front desk on an iPad. Start from a document, check the details, add the films, send.'),
+      el('div',{class:'hint',style:'flex:1;min-width:0;font-size:13.5px;margin:0'},'Use whatever record you have. The registry reads it and you only tap to confirm.'),
       focusBtn));
 
     if(intakeSent){
@@ -7481,6 +7831,10 @@ function intakeStartEnroll(id){
   ['name','dob','sexAtBirth','phone','email','address','heightCm','weightKg','ethnicity','race','payer','referrer','dx','symptomMonths']
     .forEach(k=>{ if(it[k]) d[k]=String(it[k]); });
   if(it.doctorInCharge) d.doctorInCharge = it.doctorInCharge;
+  ['tobaccoStatus','tobaccoPackYears','alcoholStatus','cannabisStatus','priorAuth','setting'].forEach(k=>{ if(it[k]) d[k]=String(it[k]); });
+  if((it.comorbidities||[]).length) d.comorbidities = [...it.comorbidities];
+  if((it.meds||[]).length) d.meds = it.meds.map(a=>{ const r=DRUGS.find(x=>x[0]===a); return {agent:a, cls:r?r[1]:'', dose:'', unit:'', route:'', freq:'', start:''}; });
+  if(it.surgery){ Object.entries(it.surgery.levels||{}).forEach(([l,L])=>{ if(d.levels[l]) d.levels[l]={tx:L.tx, device:L.device||'', udi:''}; }); if(it.surgery.date) d.surgeryDate=it.surgery.date; }
   d.mrn = it.mrn||''; d.intakeId = it.id; d.intakeImages = it.images||[];
   d.intakeMeta = {textOk:it.textOk, language:it.language, by:it.by, sent:it.sent||it.created, site:it.site, autoFields:it.autoFields||[]};
   draft = d; go('new');
@@ -7508,7 +7862,7 @@ const SCREENS = {
   dash:  {title:'Dashboard', crumb:'Site and registry-wide overview', icon:'dash', nav:'Overview', render:renderDashboard},
   cases: {title:'Patients', crumb:'Everyone enrolled in the registry', icon:'list', nav:'Patients', render:renderCases},
   case:  {title:'Patient record', crumb:'Choose a section, then the detail you need', icon:'list', hidden:true, render:renderCase},
-  intake:{title:'Patient intake', crumb:'Front desk on iPad: document, patient details, films', icon:'tablet', nav:'Patient intake', render:renderIntake},
+  intake:{title:'Add patient', crumb:'From a photo, an EHR file, your voice or pasted text', icon:'tablet', nav:'Add patient', render:renderIntake},
   new:   {title:'Enroll case', crumb:'Operative record and construct builder', icon:'plus', nav:'Enroll case', render:renderNew},
   risk:  {title:'Risk calculator', crumb:'Point-of-care prediction from the registry cohort', icon:'dash', nav:'Risk calculator', render:renderRisk},
   radio: {title:'Radiographic', crumb:'Segmental motion, ossification, adjacent levels', icon:'xray', nav:'Radiographic', render:renderRadio},

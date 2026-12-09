@@ -52,8 +52,8 @@ ok(p2.phone.v==='213.555.0199', 'labelled cell, not the fax', p2.phone.v);
 
 // ---- screens ----
 w.go('intake');
-ok(d.querySelector('#scTitle').textContent==='Patient intake', 'screen opens');
-ok(!!d.querySelector('.drop') && !!d.querySelector('.ik textarea'), 'step 1: upload zone and paste box');
+ok(d.querySelector('#scTitle').textContent==='Add patient', 'screen opens');
+ok(d.querySelectorAll('.capt').length===4 && !!d.querySelector('.ik textarea'), 'capture: photo, file, dictate, paste');
 click(btn('Try a sample referral'));
 ok(/Filled 1[0-9] fields/.test(d.querySelector('#content .banner').textContent), 'sample fills fields', d.querySelector('#content .banner').textContent.slice(0,40));
 click(btn('Check details'));
@@ -97,7 +97,7 @@ ok(!send.disabled, 'send enabled after confirming');
 click(send);
 ok(/in the surgeon’s queue/.test(d.querySelector('#content').textContent), 'sent screen');
 ok(ev('intakeQueue().length')===1, 'queued');
-ok(/Patient intake/.test(d.querySelector('#navlist').textContent) && d.querySelector('#navlist .pill[style]').textContent==='1', 'nav shows queue count');
+ok(/Add patient/.test(d.querySelector('#navlist').textContent) && d.querySelector('#navlist .pill[style]').textContent==='1', 'nav shows queue count');
 
 // ---- Enroll case hand-off ----
 w.go('new');
@@ -111,6 +111,56 @@ ok(/Started from iPad intake/.test(d.querySelector('#content').textContent), 'ba
 // site account sees only its own site's queue
 ev(`currentUser = ACCOUNTS.find(a=>a.scope!=='all' && a.scope!==SITE_ROSTER[0].site); applyScope();`);
 ok(ev('intakeVisibleQueue().length')===0, 'other site cannot see the queued patient');
+
+// ---- dictation, FHIR, C-CDA, CSV ----
+const pd = ev('ikParse(IK_SAMPLE_DICT)');
+ok(pd.name && pd.name.v==='Daniel Brennan', 'dictation: spoken name', pd.name && pd.name.v);
+ok(pd.dob && pd.dob.v==='1971-07-22', 'dictation: "born July 22nd 1971"', pd.dob && pd.dob.v);
+const sv = pd.surgery && pd.surgery.v;
+ok(sv && sv.date==='2026-12-09', 'dictation: date of surgery', sv && sv.date);
+ok(sv && sv.levels['C5-C6'] && sv.levels['C5-C6'].tx==='adr' && sv.levels['C5-C6'].device==='Mobi-C', 'dictation: C5-C6 disc replacement, Mobi-C', JSON.stringify(sv && sv.levels['C5-C6']));
+ok(sv && sv.levels['C6-C7'] && sv.levels['C6-C7'].tx==='fusion' && sv.levels['C6-C7'].device==='ACDF cage + plate', 'dictation: C6-C7 ACDF', JSON.stringify(sv && sv.levels['C6-C7']));
+ok(pd.tobaccoStatus.v==='Former' && pd.tobaccoPackYears.v==='10', 'dictation: former smoker, 10 pack-years');
+ok(/Occasional/.test(pd.alcoholStatus.v) && pd.cannabisStatus.v==='Never', 'dictation: alcohol socially, no cannabis', pd.alcoholStatus.v+' / '+pd.cannabisStatus.v);
+ok(JSON.stringify(pd.comorbidities.v)===JSON.stringify(['Hypertension','Sleep apnea']), 'dictation: conditions, "denies diabetes" skipped', JSON.stringify(pd.comorbidities.v));
+ok(['Gabapentin','Naproxen','Atorvastatin'].every(x=>pd.meds.v.includes(x)), 'dictation: medications', JSON.stringify(pd.meds.v));
+ok(pd.priorAuth.v==='Approved' && pd.setting.v==='Hospital outpatient', 'dictation: authorization and setting', pd.priorAuth.v+' / '+pd.setting.v);
+ok(!ev('ikParse(IK_SAMPLE).surgery'), 'referral: MRI levels are not read as an operation');
+
+const pf = ev(`ikParse(ikStructured(IK_SAMPLE_FHIR,'r.json'))`);
+ok(pf.name.v==='Ada Okonkwo' && pf.dob.v==='1968-04-09' && pf.sexAtBirth.v==='Female' && pf.mrn.v==='NSG-311902', 'FHIR: patient', `${pf.name.v} ${pf.dob.v} ${pf.sexAtBirth.v} ${pf.mrn.v}`);
+ok(pf.payer.v==='Medicare' && pf.heightCm.v==='165.0' && pf.race.v==='Black or African American', 'FHIR: coverage, height, race');
+ok(pf.region.v==='Lumbar' && /stenosis/i.test(pf.dx.v), 'FHIR: diagnosis and region', pf.dx.v);
+ok(pf.surgery.v.levels['L4-L5'].tx==='facet' && pf.surgery.v.levels['L4-L5'].device==='TOPS System' && pf.surgery.v.date==='2026-11-18', 'FHIR: TOPS procedure with date');
+ok(pf.tobaccoStatus.v==='Never' && pf.comorbidities.v.includes('Diabetes mellitus') && pf.comorbidities.v.includes('Osteoporosis / osteopenia'), 'FHIR: smoking and conditions');
+ok(pf.meds.v.includes('Metformin') && pf.meds.v.includes('Vitamin D'), 'FHIR: medications', JSON.stringify(pf.meds.v));
+
+const ccda = `<?xml version="1.0"?><ClinicalDocument xmlns="urn:hl7-org:v3"><recordTarget><patientRole><id extension="NSG-55120" root="1.2"/>
+<addr><streetAddressLine>12 Pier Ave</streetAddressLine><city>Hermosa Beach</city><state>CA</state><postalCode>90254</postalCode></addr>
+<telecom value="tel:+1-310-555-0177"/><telecom value="mailto:lee.demo@example.com"/>
+<patient><name><given>Jordan</given><family>Lee</family></name><administrativeGenderCode code="M" displayName="Male"/><birthTime value="19800315"/>
+<raceCode displayName="Asian"/><ethnicGroupCode displayName="Not Hispanic or Latino"/></patient></patientRole></recordTarget>
+<component><structuredBody><component><section><title>Assessment</title><text>Cervical myelopathy at C4-C5.</text></section></component>
+<component><section><title>Social history</title><text>Never smoker. Denies alcohol.</text></section></component></structuredBody></component></ClinicalDocument>`;
+const pc = ev(`ikParse(ikStructured(${JSON.stringify(ccda)},'note.xml'))`);
+ok(pc.name.v==='Jordan Lee' && pc.dob.v==='1980-03-15' && pc.sexAtBirth.v==='Male' && pc.mrn.v==='NSG-55120', 'C-CDA: patient', `${pc.name.v} ${pc.dob.v} ${pc.mrn.v}`);
+ok(/555-0177/.test(pc.phone.v) && pc.email.v==='lee.demo@example.com' && pc.race.v==='Asian' && pc.region.v==='Cervical', 'C-CDA: contact, race, region');
+ok(pc.tobaccoStatus.v==='Never' && pc.alcoholStatus.v==='Never', 'C-CDA: social history');
+
+const csv = 'Last Name,First Name,Date of Birth,Gender,Mobile Phone,Email,Insurance\nNguyen,Linh,03/02/1975,F,(213) 555-0123,linh.demo@example.com,Aetna PPO\n';
+const pv = ev(`ikParse(ikStructured(${JSON.stringify(csv)},'export.csv'))`);
+ok(pv.name.v==='Linh Nguyen' && pv.dob.v==='1975-03-02' && pv.sexAtBirth.v==='Female' && pv.phone.v==='(213) 555-0123' && pv.payer.v==='Commercial', 'CSV export row', `${pv.name.v} ${pv.dob.v} ${pv.phone.v}`);
+
+// a dictation after the referral adds the operation and history, and it carries into Enroll case
+ev(`intakeQueueSet([]); intake=newIntake(); ikApply(ikParse(IK_SAMPLE)); ikApply(ikParse(IK_SAMPLE_DICT));`);
+ok(ev('intake.name')==='Daniel James Brennan' && ev("intake.surgery.levels['C5-C6'].device")==='Mobi-C' && ev('intake.meds.length')>=3, 'referral + dictation combine', ev('JSON.stringify([intake.name, intake.surgery, intake.meds])'));
+ev(`intake.auto={}; const q=intakeQueue(); q.push({...JSON.parse(JSON.stringify(intake)), sent:new Date().toISOString()}); intakeQueueSet(q); currentUser=ACCOUNTS.find(a=>a.scope==='all'); applyScope();`);
+ev(`intakeStartEnroll(intake.id)`);
+ok(ev("draft.levels['C5-C6'].tx")==='adr' && ev("draft.levels['C5-C6'].device")==='Mobi-C' && ev("draft.levels['C6-C7'].tx")==='fusion', 'Enroll case gets the operation');
+ok(ev('draft.tobaccoStatus')==='Former' && ev('draft.comorbidities.includes("Hypertension")') && ev('draft.meds.some(m=>m.agent==="Gabapentin" && m.cls==="Neuropathic agent")'), 'Enroll case gets the history and medications');
+ok(ev('draft.priorAuth')==='Approved' && ev('draft.setting')==='Hospital outpatient', 'Enroll case gets authorization and setting');
+const left = ev('enrollMissing(draft).map(x=>x.label)');
+console.log('     still to fill on Enroll case:', left.join(', '));
 
 if(errors.length){ console.log('--- errors ---'); errors.forEach(e=>console.log(e)); fails++; }
 console.log(fails? `\n${fails} FAILED` : '\nINTAKE CHECKS PASS');
