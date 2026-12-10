@@ -7364,7 +7364,7 @@ function ikParse(text){
     const r = cer.length>=lum.length? 'Cervical' : 'Lumbar';
     put('region', r, 'mentions: '+[...new Set((r==='Cervical'?cer:lum).slice(0,4))].join(', '));
   }
-  if((m=lab(/\b(?:reason\s+for\s+(?:referral|visit)|diagnos[ie]s|assessment(?:\s*(?:and|&)\s*plan)?|a\/p|impression|chief\s+complaint)\s*[:\-]\s*([^\n]+)/i)))
+  if((m=lab(/\b(?:reason\s+for\s+(?:referral|visit|consult(?:ation)?)|diagnos[ie]s|assessment(?:\s*(?:and|&)\s*plan)?|a\/p|impression|chief\s+complaint)\s*[:\-]\s*([^\n]+)/i)))
     put('dx', m[1].trim().replace(/\.$/,'').slice(0,160), m[0]);
   const U='(wks?|weeks?|mos?|months?|yrs?|years?)';
   const SYM='(?:pain|symptoms?|radicul\\w*|numbness|weakness|tingling|sciatica)';

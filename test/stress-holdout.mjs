@@ -38,6 +38,7 @@ const C = [
   ['ebl','EBL: 30cc','<50'], ['ebl','EBL minimal','<50'], ['ebl','Blood loss: 75 mL','50-100'],
   ['losNights','Discharged on POD 2','2'], ['losNights','Length of stay: 1 day','1'], ['losNights','Same-day discharge','0'],
   ['priorAuth','Authorization status: approved','Approved'], ['priorAuth','Auth: pending','Pending'], ['priorAuth','Prior auth denied','Denied'],
+  ['dx','REASON FOR CONSULTATION: Evaluation of abnormal MRI of the cervical spine',r=>/MRI/i.test(r.dx||'')],
   ['payer','Insurance: Blue Shield of California','Commercial'], ['payer','Primary Insurance: Medicare Part B','Medicare'], ['payer','Insurance: Tricare','VA / TRICARE'],
 ];
 let pass=0; const miss=[];
