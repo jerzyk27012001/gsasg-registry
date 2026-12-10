@@ -5,8 +5,8 @@
    registry straight away; otherwise it waits for the coordinator. */
 const EBL_OPTS = [['<50','Under 50 mL'],['50-100','50–100'],['100-250','100–250'],['250-500','250–500'],['>500','Over 500']];
 let afterId = null, afterMsg = null;
-/* the sample stickers match the sample dictation: a Mobi-C (GS1) and an ACDF cage (HIBCC) */
-const IK_SAMPLE_STICKERS = ['(01)00887488012349(17)290430(10)MC24117(21)A0459', '+H125ACDF071/$$3290630PK5530'];
+/* the sample stickers match the sample dictation: a Cervical disc A1 (GS1) and an ACDF cage (HIBCC) */
+const IK_SAMPLE_STICKERS = ['(01)00999900010014(17)290430(10)MC24117(21)A0459', '+H125ACDF071/$$3290630PK5530'];
 function afterQueue(){
   return intakeVisibleQueue().filter(x=>!x.surgeonConfirmed)
     .sort((a,b)=>String((a.surgery||{}).date||'9').localeCompare(String((b.surgery||{}).date||'9')));

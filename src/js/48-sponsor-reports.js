@@ -56,7 +56,7 @@ function sponsorCsv(rep){
 let sponsorSel = null;
 function renderSponsor(){
   const list = sponsorList();
-  sponsorSel = sponsorSel && list.includes(sponsorSel)? sponsorSel : (list.includes('Centinel Spine')? 'Centinel Spine' : list[0]);
+  sponsorSel = sponsorSel && list.includes(sponsorSel)? sponsorSel : (list.includes('Demo Company C')? 'Demo Company C' : list[0]);
   const rep = sponsorReport(sponsorSel);
   const sup = (n, v, f) => n<SMALL_CELL? el('span',{class:'hint',style:'margin:0'},'fewer than 5') : v==null? '—' : f(v);
   const pct = v => fmt(v,0)+'%', pts = v => (v>=0?'−':'+')+fmt(Math.abs(v),1)+' points', deg = v => fmt(v,0)+'% of baseline';

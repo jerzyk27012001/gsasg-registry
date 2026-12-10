@@ -23,16 +23,16 @@ ok(map==='MRN|__last|__first|DOB|Sex|Phone|Email|Address|__city|__state|__zip|In
 const trs=[...d.querySelectorAll('#content tbody tr')];
 ok(trs.length===6, 'six rows shown');
 const txt=i=>trs[i].textContent;
-ok(/Alvarez, Rosa/.test(txt(0)) && /C5-C6 ADR \(Mobi-C\)/.test(txt(0)) && /Ready, operation read/.test(txt(0)), 'row 1: ADR with device read from the procedure text', txt(0));
-ok(/L4-L5 Facet \(TOPS System\)/.test(txt(1)), 'row 2: TOPS', txt(1));
-ok(/C4-C5 ADR \(prodisc C Vivo\)/.test(txt(2)) && /C5-C6 Fusion/.test(txt(2)), 'row 3: hybrid', txt(2));
-ok(/Lumbar/.test(txt(4)) && /L5-S1 ADR \(prodisc L\)/.test(txt(4)), 'row 5: lumbar disc', txt(4));
+ok(/Alvarez, Rosa/.test(txt(0)) && /C5-C6 ADR \(Cervical disc A1\)/.test(txt(0)) && /Ready, operation read/.test(txt(0)), 'row 1: ADR with device read from the procedure text', txt(0));
+ok(/L4-L5 Facet \(Facet system H1\)/.test(txt(1)), 'row 2: TOPS', txt(1));
+ok(/C4-C5 ADR \(Cervical disc C1\)/.test(txt(2)) && /C5-C6 Fusion/.test(txt(2)), 'row 3: hybrid', txt(2));
+ok(/Lumbar/.test(txt(4)) && /L5-S1 ADR \(Lumbar disc C3\)/.test(txt(4)), 'row 5: lumbar disc', txt(4));
 ok(/No patient name/.test(txt(5)) && trs[5].querySelector('input').disabled, 'a row without a name cannot be imported');
 ok(ev("importRow(importState.rows[0], importState.map).address")==='14 Rose Ave, Venice, CA 90291', 'address joined from street, city, state, ZIP');
 ok(ev("importRow(importState.rows[0], importState.map).doctorInCharge")==='A. Vokshoor', 'surgeon matched from the provider column');
 // a wrong match can be changed with a tap
 const sel=d.querySelectorAll('.impmap select')[16]; sel.value=''; sel.dispatchEvent(new w.Event('change'));
-ok(!/Mobi-C/.test(d.querySelector('#content tbody tr').textContent), 'ignoring the procedure column removes the operation');
+ok(!/Cervical disc A1/.test(d.querySelector('#content tbody tr').textContent), 'ignoring the procedure column removes the operation');
 const sel2=d.querySelectorAll('.impmap select')[16]; sel2.value='__proc'; sel2.dispatchEvent(new w.Event('change'));
 click(btn('Import 5'));
 ok(ev('intakeQueue().length')===5 && ev('current')==='cases', 'five patients imported into the queue');

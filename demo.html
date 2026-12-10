@@ -1128,13 +1128,13 @@ const TX = {
 const TX_ORDER = ['none','decomp','adr','facet','dynamic','interspinous','fusion'];
 
 const DEVICES = {
-  adr_c:[['Mobi-C','Zimmer Biomet'],['Prestige LP','Medtronic'],['prodisc C Vivo','Centinel Spine'],
-         ['prodisc C Nova','Centinel Spine'],['M6-C','Orthofix'],['Simplify Disc','Globus Medical'],
-         ['Secure-C','Globus Medical'],['Baguera C','Spineart']],
-  adr_l:[['prodisc L','Centinel Spine'],['activL','Aesculap'],['M6-L','Orthofix (OUS)']],
-  facet:[['TOPS System','Premia Spine']],
-  dynamic:[['Dynesys','Zimmer Biomet'],['DSS-HPS','Paradigm Spine'],['Cosmic MIA','Ulrich Medical']],
-  interspinous:[['coflex','Xtant Medical']],
+  adr_c:[['Cervical disc A1','Demo Company A'],['Cervical disc B1','Demo Company B'],['Cervical disc C1','Demo Company C'],
+         ['Cervical disc C2','Demo Company C'],['Cervical disc D1','Demo Company D'],['Cervical disc E1','Demo Company E'],
+         ['Cervical disc E2','Demo Company E'],['Cervical disc F1','Demo Company F']],
+  adr_l:[['Lumbar disc C3','Demo Company C'],['Lumbar disc G1','Demo Company G'],['Lumbar disc D2','Demo Company D (OUS)']],
+  facet:[['Facet system H1','Demo Company H']],
+  dynamic:[['Dynamic system A2','Demo Company A'],['Dynamic system J1','Demo Company J'],['Dynamic system K1','Demo Company K']],
+  interspinous:[['Interspinous device L1','Demo Company L']],
   fusion:[['TLIF cage + PS','—'],['ALIF cage + plate','—'],['ACDF cage + plate','—'],
           ['LLIF cage + PS','—'],['Standalone ALIF','—']],
 };
@@ -1266,8 +1266,8 @@ const TEST_TYPES = [
   ['Gait / motion analysis','Functional kinematics','function'],
 ];
 const TRIALS = [
-  'TOPS System post-approval study (P220002)','Simplify Disc IDE extension',
-  'M6-C post-market surveillance','Investigator-initiated hybrid construct study','Other — specify',
+  'Facet system H1 post-approval study (P220002)','Cervical disc E1 IDE extension',
+  'Cervical disc D1 post-market surveillance','Investigator-initiated hybrid construct study','Other — specify',
 ];
 const VISIT_TYPES = ['Scheduled follow-up','Unscheduled — new symptoms','Pre-operative baseline','Post-operative early','Telehealth check-in'];
 
@@ -3951,8 +3951,8 @@ function newDraft(region='Cervical', seeded=false){
   /* Seed the first visit with a hybrid, because the hybrid case is the one no
      existing registry can represent — it should be the first thing anyone sees. */
   if(seeded && region==='Cervical'){
-    d.levels['C5-C6'] = {tx:'adr', device:'Mobi-C', udi:'(01)00887488012349(17)280412'};
-    d.levels['C6-C7'] = {tx:'fusion', device:'ACDF cage + plate', udi:'(01)00887488098763(17)280412'};
+    d.levels['C5-C6'] = {tx:'adr', device:'Cervical disc A1', udi:'(01)00999900010014(17)280412'};
+    d.levels['C6-C7'] = {tx:'fusion', device:'ACDF cage + plate', udi:'(01)00999900010021(17)280412'};
     d.dx = 'Cervical DDD with radiculopathy, C5-C6 and C6-C7';
     d.name = 'Maya Alvarez'; d.dob = '1979-03-14';
     d.sex='Female'; d.ethnicity = ETHNICITY[1];
@@ -7317,25 +7317,35 @@ function ikParse(text){
 function ikSentence(t, re){ const s=t.split(/[.;\n]+/).find(x=>re.test(x)); return s? s.trim() : ''; }
 function ikNegated(sentence, idx){ return /\b(no|denies|denied|negative for|without|not|never had)\b[^,]*$/i.test(sentence.slice(Math.max(0,idx-40), idx)); }
 const IK_TXK = [
-  ['facet', /\bTOPS\b|facet arthroplasty|facet replacement/i],
+  ['facet', /\bTOPS\b|facet arthroplasty|facet replacement|facet system/i],
   ['interspinous', /coflex|interspinous/i],
-  ['dynamic', /dynesys|dynamic stabili[sz]ation|\bDSS\b|cosmic/i],
-  ['adr', /disc replacement|disc arthroplasty|arthroplasty|\bADR\b|\bTDR\b|\bCDA\b|\bTDA\b|mobi-?\s?c\b|prestige|prodisc|\bM6\b|simplify disc|secure-?c|baguera|activ-?l/i],
+  ['dynamic', /dynesys|dynamic stabili[sz]ation|dynamic system|\bDSS\b|cosmic/i],
+  ['adr', /disc replacement|disc arthroplasty|arthroplasty|\bADR\b|\bTDR\b|\bCDA\b|\bTDA\b|mobi-?\s?c\b|prestige|prodisc|\bM6\b|simplify disc|secure-?c|baguera|activ-?l|(?:cervical|lumbar) disc [A-L]\d/i],
   ['fusion', /fusion|arthrodesis|\bACDF\b|\bTLIF\b|\bALIF\b|\bLLIF\b|\bPLIF\b|\bXLIF\b|interbody|\bcage\b/i],
   ['decomp', /laminectomy|laminotomy|foraminotomy|decompression|discectomy/i],
 ];
+/* Product names as they appear in real notes. Used only to recognise the
+   implant named in a note; the demo's own data uses invented devices and
+   companies, so no real product is ever shown with made-up results. */
+const IK_REAL_DEVICES = {
+  adr: ['Mobi-C','Prestige LP','prodisc C Vivo','prodisc C Nova','prodisc C','prodisc L','M6-C','M6-L','Simplify Disc','Secure-C','Baguera C','activL'],
+  facet: ['TOPS System'], dynamic: ['Dynesys','DSS-HPS','Cosmic MIA'], interspinous: ['coflex'],
+};
 function ikDevice(tx, region, seg){
   const esc_ = s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/[- ]/g,'[-\\s]?');
   const hit = deviceList(tx, region).find(([n])=>new RegExp(esc_(n),'i').test(seg));
   if(hit) return hit[0];
+  const real = (IK_REAL_DEVICES[tx]||[]).find(n=>new RegExp(esc_(n),'i').test(seg));
+  if(real) return real;
+  if(tx==='facet' && /\bTOPS\b/.test(seg)) return 'TOPS System';
   if(tx==='fusion'){
     if(region==='Cervical') return 'ACDF cage + plate';
     if(/\bALIF\b|anterior lumbar/i.test(seg)) return /stand-?\s?alone/i.test(seg)? 'Standalone ALIF' : 'ALIF cage + plate';
     if(/\bLLIF\b|\bXLIF\b|lateral/i.test(seg)) return 'LLIF cage + PS';
     if(/\bTLIF\b|\bPLIF\b|transforaminal|posterior lumbar/i.test(seg)) return 'TLIF cage + PS';
   }
-  if(tx==='facet') return 'TOPS System';
-  if(tx==='interspinous') return 'coflex';
+  if(tx==='facet') return (deviceList('facet')[0]||[''])[0];
+  if(tx==='interspinous') return (deviceList('interspinous')[0]||[''])[0];
   return '';
 }
 function ikParseMore(t, out, put){
@@ -7542,7 +7552,7 @@ function ikDictate(onText, onEnd){
   try{ r.start(); }catch(e){ return null; }
   return r;
 }
-const IK_SAMPLE_DICT = `Operative note dictation. Patient Daniel Brennan, born July 22nd 1971. Date of surgery December 9th 2026. Procedure performed: C5-C6 total disc replacement with Mobi-C, and C6-C7 anterior cervical discectomy and fusion with cage and plate. No complications. Estimated blood loss 30 milliliters. Discharged home the same day. Former smoker, 10 pack-years, quit in 2015. Drinks alcohol socially on weekends. No cannabis. History of hypertension and sleep apnea, denies diabetes, no osteoporosis. No prior spine surgery. Not a workers' compensation case. Medications gabapentin, naproxen and atorvastatin. Prior authorization approved.`;
+const IK_SAMPLE_DICT = `Operative note dictation. Patient Daniel Brennan, born July 22nd 1971. Date of surgery December 9th 2026. Procedure performed: C5-C6 total disc replacement with Cervical disc A1, and C6-C7 anterior cervical discectomy and fusion with cage and plate. No complications. Estimated blood loss 30 milliliters. Discharged home the same day. Former smoker, 10 pack-years, quit in 2015. Drinks alcohol socially on weekends. No cannabis. History of hypertension and sleep apnea, denies diabetes, no osteoporosis. No prior spine surgery. Not a workers' compensation case. Medications gabapentin, naproxen and atorvastatin. Prior authorization approved.`;
 const IK_SAMPLE_FHIR = JSON.stringify({resourceType:'Bundle', type:'collection', entry:[
   {resource:{resourceType:'Patient', identifier:[{type:{coding:[{code:'MR'}]}, value:'NSG-311902'}],
     name:[{family:'Okonkwo', given:['Ada']}], gender:'female', birthDate:'1968-04-09',
@@ -7559,7 +7569,7 @@ const IK_SAMPLE_FHIR = JSON.stringify({resourceType:'Bundle', type:'collection',
   {resource:{resourceType:'Condition', code:{text:'Type 2 diabetes mellitus'}}},
   {resource:{resourceType:'MedicationStatement', medicationCodeableConcept:{text:'Metformin 500 mg'}}},
   {resource:{resourceType:'MedicationStatement', medicationCodeableConcept:{text:'Vitamin D3'}}},
-  {resource:{resourceType:'Procedure', code:{text:'L4-L5 decompression with TOPS facet arthroplasty'}, performedDateTime:'2026-11-18'}},
+  {resource:{resourceType:'Procedure', code:{text:'L4-L5 decompression with facet arthroplasty, Facet system H1'}, performedDateTime:'2026-11-18'}},
 ]}, null, 2);
 
 
@@ -8263,14 +8273,14 @@ function udiParse(raw){
 }
 /* Demo catalog: made-up identifiers standing in for an AccessGUDID lookup. */
 const UDI_CATALOG = [
-  {di:'00887488012349', device:'Mobi-C', tx:'adr', size:'15 × 17 mm, height 5 mm'},
-  {di:'00887488098763', device:'ACDF cage + plate', tx:'fusion', size:'14 × 12 mm, height 7 mm'},
-  {di:'07630031742117', device:'prodisc C Vivo', tx:'adr', size:'Medium, height 6 mm'},
-  {di:'00643169021457', device:'Prestige LP', tx:'adr', size:'7 × 16 mm'},
-  {di:'00888118401236', device:'M6-C', tx:'adr', size:'Medium, 6 mm'},
-  {di:'07630031742216', device:'prodisc L', tx:'adr', size:'Medium, 10 mm, 6° lordosis'},
-  {di:'+H123TOPS214', device:'TOPS System', tx:'facet', size:'Size 2, 14 mm'},
-  {di:'+H124CFLX121', device:'coflex', tx:'interspinous', size:'12 mm'},
+  {di:'00999900010014', device:'Cervical disc A1', tx:'adr', size:'15 × 17 mm, height 5 mm'},
+  {di:'00999900010021', device:'ACDF cage + plate', tx:'fusion', size:'14 × 12 mm, height 7 mm'},
+  {di:'00999900030012', device:'Cervical disc C1', tx:'adr', size:'Medium, height 6 mm'},
+  {di:'00999900020013', device:'Cervical disc B1', tx:'adr', size:'7 × 16 mm'},
+  {di:'00999900040011', device:'Cervical disc D1', tx:'adr', size:'Medium, 6 mm'},
+  {di:'00999900030036', device:'Lumbar disc C3', tx:'adr', size:'Medium, 10 mm, 6° lordosis'},
+  {di:'+H123FACT214', device:'Facet system H1', tx:'facet', size:'Size 2, 14 mm'},
+  {di:'+H124ISPD121', device:'Interspinous device L1', tx:'interspinous', size:'12 mm'},
   {di:'+H125ACDF071', device:'ACDF cage + plate', tx:'fusion', size:'PEEK cage, height 7 mm'},
 ];
 function udiLookup(p){
@@ -8317,8 +8327,8 @@ async function ikScan(file){
    registry straight away; otherwise it waits for the coordinator. */
 const EBL_OPTS = [['<50','Under 50 mL'],['50-100','50–100'],['100-250','100–250'],['250-500','250–500'],['>500','Over 500']];
 let afterId = null, afterMsg = null;
-/* the sample stickers match the sample dictation: a Mobi-C (GS1) and an ACDF cage (HIBCC) */
-const IK_SAMPLE_STICKERS = ['(01)00887488012349(17)290430(10)MC24117(21)A0459', '+H125ACDF071/$$3290630PK5530'];
+/* the sample stickers match the sample dictation: a Cervical disc A1 (GS1) and an ACDF cage (HIBCC) */
+const IK_SAMPLE_STICKERS = ['(01)00999900010014(17)290430(10)MC24117(21)A0459', '+H125ACDF071/$$3290630PK5530'];
 function afterQueue(){
   return intakeVisibleQueue().filter(x=>!x.surgeonConfirmed)
     .sort((a,b)=>String((a.surgery||{}).date||'9').localeCompare(String((b.surgery||{}).date||'9')));
@@ -8526,11 +8536,11 @@ function importRow(cells, map, site){
   return it;
 }
 const IMPORT_SAMPLE = `Chart ID,Last Name,First Name,Date of Birth,Gender,Cell Phone,Email,Address,City,State,Zip Code,Primary Insurance,Race,Ethnicity,Provider,Procedure Date,Procedure
-NSG-310021,Alvarez,Rosa,1969-05-02,Female,(310) 555-0161,rosa.demo@example.com,14 Rose Ave,Venice,CA,90291,Medicare,White,Hispanic or Latino,Dr. A. Vokshoor,2026-11-12,"C5-C6 total disc replacement with Mobi-C"
-NSG-310022,Kim,Daniel,1981-10-19,Male,(213) 555-0144,dkim.demo@example.com,"220 S Grand Ave, Apt 4",Los Angeles,CA,90012,Blue Shield PPO,Asian,Not Hispanic or Latino,Dr. A. Vokshoor,2026-11-19,"L4-L5 decompression with TOPS facet arthroplasty"
-NSG-310023,Okafor,Grace,1975-02-27,Female,(424) 555-0170,,9 Ocean Park Blvd,Santa Monica,CA,90405,Aetna,Black or African American,Not Hispanic or Latino,Dr. A. Vokshoor,2026-11-26,"C4-C5 disc arthroplasty (prodisc C Vivo) and C5-C6 ACDF, hybrid"
+NSG-310021,Alvarez,Rosa,1969-05-02,Female,(310) 555-0161,rosa.demo@example.com,14 Rose Ave,Venice,CA,90291,Medicare,White,Hispanic or Latino,Dr. A. Vokshoor,2026-11-12,"C5-C6 total disc replacement with Cervical disc A1"
+NSG-310022,Kim,Daniel,1981-10-19,Male,(213) 555-0144,dkim.demo@example.com,"220 S Grand Ave, Apt 4",Los Angeles,CA,90012,Blue Shield PPO,Asian,Not Hispanic or Latino,Dr. A. Vokshoor,2026-11-19,"L4-L5 decompression with facet arthroplasty, Facet system H1"
+NSG-310023,Okafor,Grace,1975-02-27,Female,(424) 555-0170,,9 Ocean Park Blvd,Santa Monica,CA,90405,Aetna,Black or African American,Not Hispanic or Latino,Dr. A. Vokshoor,2026-11-26,"C4-C5 disc arthroplasty (Cervical disc C1) and C5-C6 ACDF, hybrid"
 NSG-310024,Brennan,Daniel,1971-07-22,Male,(310) 555-0147,dbrennan.demo@example.com,2210 Ocean Park Blvd,Santa Monica,CA,90405,Blue Shield PPO,White,Not Hispanic or Latino,Dr. A. Vokshoor,,
-NSG-310025,Haddad,Leila,1988-08-08,Female,(818) 555-0102,leila.demo@example.com,51 Elm St,Burbank,CA,91502,Cigna,White,Not Hispanic or Latino,Dr. A. Vokshoor,2026-12-03,"L5-S1 total disc replacement, prodisc L"
+NSG-310025,Haddad,Leila,1988-08-08,Female,(818) 555-0102,leila.demo@example.com,51 Elm St,Burbank,CA,91502,Cigna,White,Not Hispanic or Latino,Dr. A. Vokshoor,2026-12-03,"L5-S1 total disc replacement, Lumbar disc C3"
 NSG-310026,,,1990-01-01,,,,,,,,,,,,,`;
 
 let importState = null;   /* {name, header, rows, map, pick} */
@@ -9066,7 +9076,7 @@ function sponsorCsv(rep){
 let sponsorSel = null;
 function renderSponsor(){
   const list = sponsorList();
-  sponsorSel = sponsorSel && list.includes(sponsorSel)? sponsorSel : (list.includes('Centinel Spine')? 'Centinel Spine' : list[0]);
+  sponsorSel = sponsorSel && list.includes(sponsorSel)? sponsorSel : (list.includes('Demo Company C')? 'Demo Company C' : list[0]);
   const rep = sponsorReport(sponsorSel);
   const sup = (n, v, f) => n<SMALL_CELL? el('span',{class:'hint',style:'margin:0'},'fewer than 5') : v==null? '—' : f(v);
   const pct = v => fmt(v,0)+'%', pts = v => (v>=0?'−':'+')+fmt(Math.abs(v),1)+' points', deg = v => fmt(v,0)+'% of baseline';

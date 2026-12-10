@@ -9,7 +9,7 @@ const w=dom.window, d=w.document; await new Promise(r=>setTimeout(r,400));
 let fails=0; const ok=(c,l,x='')=>{console.log((c?'ok   ':'FAIL ')+l+(x?'  '+x:'')); if(!c) fails++;};
 const ev=x=>w.eval(x);
 const makers = ev('sponsorList()');
-ok(makers.includes('Centinel Spine') && makers.includes('Zimmer Biomet'), 'sponsors listed', makers.join(', '));
+ok(makers.includes('Demo Company C') && makers.includes('Demo Company A'), 'sponsors listed', makers.join(', '));
 let leaks=0, rowsTotal=0;
 for(const m of makers){
   const rep = JSON.parse(JSON.stringify(ev(`sponsorReport(${JSON.stringify(m)})`)));
@@ -22,11 +22,11 @@ for(const m of makers){
   ev(`Object.values(DEVICES).flat().filter(([,x])=>x!==${JSON.stringify(m)}).map(([n])=>n)`).forEach(n=>{ if(n.length>4 && csv.includes(n) && !mine.has(n)) leaks++; });
 }
 ok(leaks===0 && rowsTotal>0, 'no sponsor ever sees another company’s device-level rows or names', `${rowsTotal} rows checked, ${leaks} leaks`);
-const rep = JSON.parse(JSON.stringify(ev(`sponsorReport('Centinel Spine')`)));
+const rep = JSON.parse(JSON.stringify(ev(`sponsorReport('Demo Company C')`)));
 const r0 = rep.rows[0];
 ok(r0 && !('name' in r0) && !('dob' in r0) && !('id' in r0) && /^P\d{4}$/.test(r0.patient) && /^\d{4}$/.test(String(r0.surgery_year)), 'rows carry no name, date of birth or record number', JSON.stringify(r0));
 w.go('sponsor');
-ok(/Centinel Spine: your devices/.test(d.querySelector('#content').textContent) && /Registry average/.test(d.querySelector('#content').textContent), 'report screen shows the sponsor’s devices and the registry average');
+ok(/Demo Company C: your devices/.test(d.querySelector('#content').textContent) && /Registry average/.test(d.querySelector('#content').textContent), 'report screen shows the sponsor’s devices and the registry average');
 ok([...d.querySelectorAll('#content td')].some(td=>/fewer than 5/.test(td.textContent)) || rep.devices.every(x=>x.n>=5), 'small cells suppressed');
 ev(`currentUser = ACCOUNTS.find(a=>a.id==='site1'); applyScope(); go('sponsor')`);
 ok(ev('current')==='cases', 'site accounts cannot open sponsor reports');

@@ -67,13 +67,13 @@ const TX = {
 const TX_ORDER = ['none','decomp','adr','facet','dynamic','interspinous','fusion'];
 
 const DEVICES = {
-  adr_c:[['Mobi-C','Zimmer Biomet'],['Prestige LP','Medtronic'],['prodisc C Vivo','Centinel Spine'],
-         ['prodisc C Nova','Centinel Spine'],['M6-C','Orthofix'],['Simplify Disc','Globus Medical'],
-         ['Secure-C','Globus Medical'],['Baguera C','Spineart']],
-  adr_l:[['prodisc L','Centinel Spine'],['activL','Aesculap'],['M6-L','Orthofix (OUS)']],
-  facet:[['TOPS System','Premia Spine']],
-  dynamic:[['Dynesys','Zimmer Biomet'],['DSS-HPS','Paradigm Spine'],['Cosmic MIA','Ulrich Medical']],
-  interspinous:[['coflex','Xtant Medical']],
+  adr_c:[['Cervical disc A1','Demo Company A'],['Cervical disc B1','Demo Company B'],['Cervical disc C1','Demo Company C'],
+         ['Cervical disc C2','Demo Company C'],['Cervical disc D1','Demo Company D'],['Cervical disc E1','Demo Company E'],
+         ['Cervical disc E2','Demo Company E'],['Cervical disc F1','Demo Company F']],
+  adr_l:[['Lumbar disc C3','Demo Company C'],['Lumbar disc G1','Demo Company G'],['Lumbar disc D2','Demo Company D (OUS)']],
+  facet:[['Facet system H1','Demo Company H']],
+  dynamic:[['Dynamic system A2','Demo Company A'],['Dynamic system J1','Demo Company J'],['Dynamic system K1','Demo Company K']],
+  interspinous:[['Interspinous device L1','Demo Company L']],
   fusion:[['TLIF cage + PS','—'],['ALIF cage + plate','—'],['ACDF cage + plate','—'],
           ['LLIF cage + PS','—'],['Standalone ALIF','—']],
 };
@@ -205,8 +205,8 @@ const TEST_TYPES = [
   ['Gait / motion analysis','Functional kinematics','function'],
 ];
 const TRIALS = [
-  'TOPS System post-approval study (P220002)','Simplify Disc IDE extension',
-  'M6-C post-market surveillance','Investigator-initiated hybrid construct study','Other — specify',
+  'Facet system H1 post-approval study (P220002)','Cervical disc E1 IDE extension',
+  'Cervical disc D1 post-market surveillance','Investigator-initiated hybrid construct study','Other — specify',
 ];
 const VISIT_TYPES = ['Scheduled follow-up','Unscheduled — new symptoms','Pre-operative baseline','Post-operative early','Telehealth check-in'];
 

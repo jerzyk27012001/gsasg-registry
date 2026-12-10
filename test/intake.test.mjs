@@ -118,7 +118,7 @@ ok(pd.name && pd.name.v==='Daniel Brennan', 'dictation: spoken name', pd.name &&
 ok(pd.dob && pd.dob.v==='1971-07-22', 'dictation: "born July 22nd 1971"', pd.dob && pd.dob.v);
 const sv = pd.surgery && pd.surgery.v;
 ok(sv && sv.date==='2026-12-09', 'dictation: date of surgery', sv && sv.date);
-ok(sv && sv.levels['C5-C6'] && sv.levels['C5-C6'].tx==='adr' && sv.levels['C5-C6'].device==='Mobi-C', 'dictation: C5-C6 disc replacement, Mobi-C', JSON.stringify(sv && sv.levels['C5-C6']));
+ok(sv && sv.levels['C5-C6'] && sv.levels['C5-C6'].tx==='adr' && sv.levels['C5-C6'].device==='Cervical disc A1', 'dictation: C5-C6 disc replacement, Cervical disc A1', JSON.stringify(sv && sv.levels['C5-C6']));
 ok(sv && sv.levels['C6-C7'] && sv.levels['C6-C7'].tx==='fusion' && sv.levels['C6-C7'].device==='ACDF cage + plate', 'dictation: C6-C7 ACDF', JSON.stringify(sv && sv.levels['C6-C7']));
 ok(pd.tobaccoStatus.v==='Former' && pd.tobaccoPackYears.v==='10', 'dictation: former smoker, 10 pack-years');
 ok(/Occasional/.test(pd.alcoholStatus.v) && pd.cannabisStatus.v==='Never', 'dictation: alcohol socially, no cannabis', pd.alcoholStatus.v+' / '+pd.cannabisStatus.v);
@@ -131,7 +131,7 @@ const pf = ev(`ikParse(ikStructured(IK_SAMPLE_FHIR,'r.json'))`);
 ok(pf.name.v==='Ada Okonkwo' && pf.dob.v==='1968-04-09' && pf.sexAtBirth.v==='Female' && pf.mrn.v==='NSG-311902', 'FHIR: patient', `${pf.name.v} ${pf.dob.v} ${pf.sexAtBirth.v} ${pf.mrn.v}`);
 ok(pf.payer.v==='Medicare' && pf.heightCm.v==='165.0' && pf.race.v==='Black or African American', 'FHIR: coverage, height, race');
 ok(pf.region.v==='Lumbar' && /stenosis/i.test(pf.dx.v), 'FHIR: diagnosis and region', pf.dx.v);
-ok(pf.surgery.v.levels['L4-L5'].tx==='facet' && pf.surgery.v.levels['L4-L5'].device==='TOPS System' && pf.surgery.v.date==='2026-11-18', 'FHIR: TOPS procedure with date');
+ok(pf.surgery.v.levels['L4-L5'].tx==='facet' && pf.surgery.v.levels['L4-L5'].device==='Facet system H1' && pf.surgery.v.date==='2026-11-18', 'FHIR: TOPS procedure with date');
 ok(pf.tobaccoStatus.v==='Never' && pf.comorbidities.v.includes('Diabetes mellitus') && pf.comorbidities.v.includes('Osteoporosis / osteopenia'), 'FHIR: smoking and conditions');
 ok(pf.meds.v.includes('Metformin') && pf.meds.v.includes('Vitamin D'), 'FHIR: medications', JSON.stringify(pf.meds.v));
 
@@ -153,10 +153,10 @@ ok(pv.name.v==='Linh Nguyen' && pv.dob.v==='1975-03-02' && pv.sexAtBirth.v==='Fe
 
 // a dictation after the referral adds the operation and history, and it carries into Enroll case
 ev(`intakeQueueSet([]); intake=newIntake(); ikApply(ikParse(IK_SAMPLE)); ikApply(ikParse(IK_SAMPLE_DICT));`);
-ok(ev('intake.name')==='Daniel James Brennan' && ev("intake.surgery.levels['C5-C6'].device")==='Mobi-C' && ev('intake.meds.length')>=3, 'referral + dictation combine', ev('JSON.stringify([intake.name, intake.surgery, intake.meds])'));
+ok(ev('intake.name')==='Daniel James Brennan' && ev("intake.surgery.levels['C5-C6'].device")==='Cervical disc A1' && ev('intake.meds.length')>=3, 'referral + dictation combine', ev('JSON.stringify([intake.name, intake.surgery, intake.meds])'));
 ev(`intake.auto={}; const q=intakeQueue(); q.push({...JSON.parse(JSON.stringify(intake)), sent:new Date().toISOString()}); intakeQueueSet(q); currentUser=ACCOUNTS.find(a=>a.scope==='all'); applyScope();`);
 ev(`intakeStartEnroll(intake.id)`);
-ok(ev("draft.levels['C5-C6'].tx")==='adr' && ev("draft.levels['C5-C6'].device")==='Mobi-C' && ev("draft.levels['C6-C7'].tx")==='fusion', 'Enroll case gets the operation');
+ok(ev("draft.levels['C5-C6'].tx")==='adr' && ev("draft.levels['C5-C6'].device")==='Cervical disc A1' && ev("draft.levels['C6-C7'].tx")==='fusion', 'Enroll case gets the operation');
 ok(ev('draft.tobaccoStatus')==='Former' && ev('draft.comorbidities.includes("Hypertension")') && ev('draft.meds.some(m=>m.agent==="Gabapentin" && m.cls==="Neuropathic agent")'), 'Enroll case gets the history and medications');
 ok(ev('draft.priorAuth')==='Approved' && ev('draft.setting')==='Hospital outpatient', 'Enroll case gets authorization and setting');
 const left = ev('enrollMissing(draft).map(x=>x.label)');

@@ -31,7 +31,7 @@ click(btn('Save to registry'));
 await new Promise(r=>setTimeout(r,50));
 const c = ev('ALL_CASES[ALL_CASES.length-1]');
 ok(ev('ALL_CASES.length')===before+1 && ev('current')==='case', 'Save creates the case and opens it');
-ok(c.name==='Daniel James Brennan' && c.levels['C5-C6'].tx==='adr' && c.levels['C5-C6'].device==='Mobi-C' && c.levels['C6-C7'].tx==='fusion', 'operation saved per level');
+ok(c.name==='Daniel James Brennan' && c.levels['C5-C6'].tx==='adr' && c.levels['C5-C6'].device==='Cervical disc A1' && c.levels['C6-C7'].tx==='fusion', 'operation saved per level');
 ok(c.date.toISOString().slice(0,10)==='2026-12-09', 'date of surgery from the dictation', c.date.toISOString());
 ok(c.diabetes===false && c.osteoporosis===false && c.priorSpine==='None' && c.workersComp===false, 'explicit "no" answers saved', JSON.stringify({db:c.diabetes,op:c.osteoporosis,ps:c.priorSpine,wc:c.workersComp}));
 ok(c.periop.losNights==='0' && c.periop.sameDay===true && c.periop.intraopComplication==='None', 'length of stay and complications saved');

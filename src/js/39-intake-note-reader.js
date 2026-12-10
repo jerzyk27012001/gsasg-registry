@@ -103,25 +103,35 @@ function ikParse(text){
 function ikSentence(t, re){ const s=t.split(/[.;\n]+/).find(x=>re.test(x)); return s? s.trim() : ''; }
 function ikNegated(sentence, idx){ return /\b(no|denies|denied|negative for|without|not|never had)\b[^,]*$/i.test(sentence.slice(Math.max(0,idx-40), idx)); }
 const IK_TXK = [
-  ['facet', /\bTOPS\b|facet arthroplasty|facet replacement/i],
+  ['facet', /\bTOPS\b|facet arthroplasty|facet replacement|facet system/i],
   ['interspinous', /coflex|interspinous/i],
-  ['dynamic', /dynesys|dynamic stabili[sz]ation|\bDSS\b|cosmic/i],
-  ['adr', /disc replacement|disc arthroplasty|arthroplasty|\bADR\b|\bTDR\b|\bCDA\b|\bTDA\b|mobi-?\s?c\b|prestige|prodisc|\bM6\b|simplify disc|secure-?c|baguera|activ-?l/i],
+  ['dynamic', /dynesys|dynamic stabili[sz]ation|dynamic system|\bDSS\b|cosmic/i],
+  ['adr', /disc replacement|disc arthroplasty|arthroplasty|\bADR\b|\bTDR\b|\bCDA\b|\bTDA\b|mobi-?\s?c\b|prestige|prodisc|\bM6\b|simplify disc|secure-?c|baguera|activ-?l|(?:cervical|lumbar) disc [A-L]\d/i],
   ['fusion', /fusion|arthrodesis|\bACDF\b|\bTLIF\b|\bALIF\b|\bLLIF\b|\bPLIF\b|\bXLIF\b|interbody|\bcage\b/i],
   ['decomp', /laminectomy|laminotomy|foraminotomy|decompression|discectomy/i],
 ];
+/* Product names as they appear in real notes. Used only to recognise the
+   implant named in a note; the demo's own data uses invented devices and
+   companies, so no real product is ever shown with made-up results. */
+const IK_REAL_DEVICES = {
+  adr: ['Mobi-C','Prestige LP','prodisc C Vivo','prodisc C Nova','prodisc C','prodisc L','M6-C','M6-L','Simplify Disc','Secure-C','Baguera C','activL'],
+  facet: ['TOPS System'], dynamic: ['Dynesys','DSS-HPS','Cosmic MIA'], interspinous: ['coflex'],
+};
 function ikDevice(tx, region, seg){
   const esc_ = s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/[- ]/g,'[-\\s]?');
   const hit = deviceList(tx, region).find(([n])=>new RegExp(esc_(n),'i').test(seg));
   if(hit) return hit[0];
+  const real = (IK_REAL_DEVICES[tx]||[]).find(n=>new RegExp(esc_(n),'i').test(seg));
+  if(real) return real;
+  if(tx==='facet' && /\bTOPS\b/.test(seg)) return 'TOPS System';
   if(tx==='fusion'){
     if(region==='Cervical') return 'ACDF cage + plate';
     if(/\bALIF\b|anterior lumbar/i.test(seg)) return /stand-?\s?alone/i.test(seg)? 'Standalone ALIF' : 'ALIF cage + plate';
     if(/\bLLIF\b|\bXLIF\b|lateral/i.test(seg)) return 'LLIF cage + PS';
     if(/\bTLIF\b|\bPLIF\b|transforaminal|posterior lumbar/i.test(seg)) return 'TLIF cage + PS';
   }
-  if(tx==='facet') return 'TOPS System';
-  if(tx==='interspinous') return 'coflex';
+  if(tx==='facet') return (deviceList('facet')[0]||[''])[0];
+  if(tx==='interspinous') return (deviceList('interspinous')[0]||[''])[0];
   return '';
 }
 function ikParseMore(t, out, put){
@@ -328,7 +338,7 @@ function ikDictate(onText, onEnd){
   try{ r.start(); }catch(e){ return null; }
   return r;
 }
-const IK_SAMPLE_DICT = `Operative note dictation. Patient Daniel Brennan, born July 22nd 1971. Date of surgery December 9th 2026. Procedure performed: C5-C6 total disc replacement with Mobi-C, and C6-C7 anterior cervical discectomy and fusion with cage and plate. No complications. Estimated blood loss 30 milliliters. Discharged home the same day. Former smoker, 10 pack-years, quit in 2015. Drinks alcohol socially on weekends. No cannabis. History of hypertension and sleep apnea, denies diabetes, no osteoporosis. No prior spine surgery. Not a workers' compensation case. Medications gabapentin, naproxen and atorvastatin. Prior authorization approved.`;
+const IK_SAMPLE_DICT = `Operative note dictation. Patient Daniel Brennan, born July 22nd 1971. Date of surgery December 9th 2026. Procedure performed: C5-C6 total disc replacement with Cervical disc A1, and C6-C7 anterior cervical discectomy and fusion with cage and plate. No complications. Estimated blood loss 30 milliliters. Discharged home the same day. Former smoker, 10 pack-years, quit in 2015. Drinks alcohol socially on weekends. No cannabis. History of hypertension and sleep apnea, denies diabetes, no osteoporosis. No prior spine surgery. Not a workers' compensation case. Medications gabapentin, naproxen and atorvastatin. Prior authorization approved.`;
 const IK_SAMPLE_FHIR = JSON.stringify({resourceType:'Bundle', type:'collection', entry:[
   {resource:{resourceType:'Patient', identifier:[{type:{coding:[{code:'MR'}]}, value:'NSG-311902'}],
     name:[{family:'Okonkwo', given:['Ada']}], gender:'female', birthDate:'1968-04-09',
@@ -345,7 +355,7 @@ const IK_SAMPLE_FHIR = JSON.stringify({resourceType:'Bundle', type:'collection',
   {resource:{resourceType:'Condition', code:{text:'Type 2 diabetes mellitus'}}},
   {resource:{resourceType:'MedicationStatement', medicationCodeableConcept:{text:'Metformin 500 mg'}}},
   {resource:{resourceType:'MedicationStatement', medicationCodeableConcept:{text:'Vitamin D3'}}},
-  {resource:{resourceType:'Procedure', code:{text:'L4-L5 decompression with TOPS facet arthroplasty'}, performedDateTime:'2026-11-18'}},
+  {resource:{resourceType:'Procedure', code:{text:'L4-L5 decompression with facet arthroplasty, Facet system H1'}, performedDateTime:'2026-11-18'}},
 ]}, null, 2);
 
 

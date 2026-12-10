@@ -63,14 +63,14 @@ function udiParse(raw){
 }
 /* Demo catalog: made-up identifiers standing in for an AccessGUDID lookup. */
 const UDI_CATALOG = [
-  {di:'00887488012349', device:'Mobi-C', tx:'adr', size:'15 × 17 mm, height 5 mm'},
-  {di:'00887488098763', device:'ACDF cage + plate', tx:'fusion', size:'14 × 12 mm, height 7 mm'},
-  {di:'07630031742117', device:'prodisc C Vivo', tx:'adr', size:'Medium, height 6 mm'},
-  {di:'00643169021457', device:'Prestige LP', tx:'adr', size:'7 × 16 mm'},
-  {di:'00888118401236', device:'M6-C', tx:'adr', size:'Medium, 6 mm'},
-  {di:'07630031742216', device:'prodisc L', tx:'adr', size:'Medium, 10 mm, 6° lordosis'},
-  {di:'+H123TOPS214', device:'TOPS System', tx:'facet', size:'Size 2, 14 mm'},
-  {di:'+H124CFLX121', device:'coflex', tx:'interspinous', size:'12 mm'},
+  {di:'00999900010014', device:'Cervical disc A1', tx:'adr', size:'15 × 17 mm, height 5 mm'},
+  {di:'00999900010021', device:'ACDF cage + plate', tx:'fusion', size:'14 × 12 mm, height 7 mm'},
+  {di:'00999900030012', device:'Cervical disc C1', tx:'adr', size:'Medium, height 6 mm'},
+  {di:'00999900020013', device:'Cervical disc B1', tx:'adr', size:'7 × 16 mm'},
+  {di:'00999900040011', device:'Cervical disc D1', tx:'adr', size:'Medium, 6 mm'},
+  {di:'00999900030036', device:'Lumbar disc C3', tx:'adr', size:'Medium, 10 mm, 6° lordosis'},
+  {di:'+H123FACT214', device:'Facet system H1', tx:'facet', size:'Size 2, 14 mm'},
+  {di:'+H124ISPD121', device:'Interspinous device L1', tx:'interspinous', size:'12 mm'},
   {di:'+H125ACDF071', device:'ACDF cage + plate', tx:'fusion', size:'PEEK cage, height 7 mm'},
 ];
 function udiLookup(p){

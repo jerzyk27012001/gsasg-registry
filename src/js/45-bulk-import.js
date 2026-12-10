@@ -61,11 +61,11 @@ function importRow(cells, map, site){
   return it;
 }
 const IMPORT_SAMPLE = `Chart ID,Last Name,First Name,Date of Birth,Gender,Cell Phone,Email,Address,City,State,Zip Code,Primary Insurance,Race,Ethnicity,Provider,Procedure Date,Procedure
-NSG-310021,Alvarez,Rosa,1969-05-02,Female,(310) 555-0161,rosa.demo@example.com,14 Rose Ave,Venice,CA,90291,Medicare,White,Hispanic or Latino,Dr. A. Vokshoor,2026-11-12,"C5-C6 total disc replacement with Mobi-C"
-NSG-310022,Kim,Daniel,1981-10-19,Male,(213) 555-0144,dkim.demo@example.com,"220 S Grand Ave, Apt 4",Los Angeles,CA,90012,Blue Shield PPO,Asian,Not Hispanic or Latino,Dr. A. Vokshoor,2026-11-19,"L4-L5 decompression with TOPS facet arthroplasty"
-NSG-310023,Okafor,Grace,1975-02-27,Female,(424) 555-0170,,9 Ocean Park Blvd,Santa Monica,CA,90405,Aetna,Black or African American,Not Hispanic or Latino,Dr. A. Vokshoor,2026-11-26,"C4-C5 disc arthroplasty (prodisc C Vivo) and C5-C6 ACDF, hybrid"
+NSG-310021,Alvarez,Rosa,1969-05-02,Female,(310) 555-0161,rosa.demo@example.com,14 Rose Ave,Venice,CA,90291,Medicare,White,Hispanic or Latino,Dr. A. Vokshoor,2026-11-12,"C5-C6 total disc replacement with Cervical disc A1"
+NSG-310022,Kim,Daniel,1981-10-19,Male,(213) 555-0144,dkim.demo@example.com,"220 S Grand Ave, Apt 4",Los Angeles,CA,90012,Blue Shield PPO,Asian,Not Hispanic or Latino,Dr. A. Vokshoor,2026-11-19,"L4-L5 decompression with facet arthroplasty, Facet system H1"
+NSG-310023,Okafor,Grace,1975-02-27,Female,(424) 555-0170,,9 Ocean Park Blvd,Santa Monica,CA,90405,Aetna,Black or African American,Not Hispanic or Latino,Dr. A. Vokshoor,2026-11-26,"C4-C5 disc arthroplasty (Cervical disc C1) and C5-C6 ACDF, hybrid"
 NSG-310024,Brennan,Daniel,1971-07-22,Male,(310) 555-0147,dbrennan.demo@example.com,2210 Ocean Park Blvd,Santa Monica,CA,90405,Blue Shield PPO,White,Not Hispanic or Latino,Dr. A. Vokshoor,,
-NSG-310025,Haddad,Leila,1988-08-08,Female,(818) 555-0102,leila.demo@example.com,51 Elm St,Burbank,CA,91502,Cigna,White,Not Hispanic or Latino,Dr. A. Vokshoor,2026-12-03,"L5-S1 total disc replacement, prodisc L"
+NSG-310025,Haddad,Leila,1988-08-08,Female,(818) 555-0102,leila.demo@example.com,51 Elm St,Burbank,CA,91502,Cigna,White,Not Hispanic or Latino,Dr. A. Vokshoor,2026-12-03,"L5-S1 total disc replacement, Lumbar disc C3"
 NSG-310026,,,1990-01-01,,,,,,,,,,,,,`;
 
 let importState = null;   /* {name, header, rows, map, pick} */

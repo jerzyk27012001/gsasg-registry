@@ -21,8 +21,8 @@ function newDraft(region='Cervical', seeded=false){
   /* Seed the first visit with a hybrid, because the hybrid case is the one no
      existing registry can represent — it should be the first thing anyone sees. */
   if(seeded && region==='Cervical'){
-    d.levels['C5-C6'] = {tx:'adr', device:'Mobi-C', udi:'(01)00887488012349(17)280412'};
-    d.levels['C6-C7'] = {tx:'fusion', device:'ACDF cage + plate', udi:'(01)00887488098763(17)280412'};
+    d.levels['C5-C6'] = {tx:'adr', device:'Cervical disc A1', udi:'(01)00999900010014(17)280412'};
+    d.levels['C6-C7'] = {tx:'fusion', device:'ACDF cage + plate', udi:'(01)00999900010021(17)280412'};
     d.dx = 'Cervical DDD with radiculopathy, C5-C6 and C6-C7';
     d.name = 'Maya Alvarez'; d.dob = '1979-03-14';
     d.sex='Female'; d.ethnicity = ETHNICITY[1];
