@@ -37,21 +37,37 @@ function ikRace(s){
 }
 /* Returns {field: {v, src}} for everything it can find. Labelled lines win
    over free text, and the first match of each field is kept. */
+/* Text from a PDF or a photo keeps the page layout: lines wrapped mid-sentence and
+   wide gaps between columns. Join a line to the next unless it ends a sentence or
+   the next line starts a new labelled field, a numbered item or a paragraph. */
+function ikUnwrap(text){
+  const lines = String(text||'').replace(/\r/g,'').replace(/[ \t]{3,}/g,'  ').split('\n');
+  const out=[];
+  for(const line of lines){
+    const prev = out.length? out[out.length-1] : null;
+    const starts = /^\s*(?:[A-Z][A-Za-z\/&#()'. ]{0,30}:|\d+[.)]\s|[-•*]\s|—)/.test(line);
+    if(prev!==null && prev.trim() && line.trim() && !/[.:;!?]\s*$/.test(prev) && !starts
+       && !/^\s*[A-Z][A-Z &]{3,}$/.test(prev)) out[out.length-1] = prev.replace(/\s+$/,'')+' '+line.trim();
+    else out.push(line);
+  }
+  /* keep a wide gap only where it separates two labelled fields ("JANE M   DOB:") */
+  return out.join('\n').replace(/[ \t]{2,}(?![A-Z][A-Za-z\/#()'. ]{0,25}:)/g,' ');
+}
 function ikParse(text){
-  const t=String(text||'').replace(/\r/g,'').replace(/(\d)(st|nd|rd|th)\b/gi,'$1');
+  const t=ikUnwrap(text).replace(/(\d)(st|nd|rd|th)\b/gi,'$1');
   const out={}; let m;
   const put=(k,v,src)=>{ if(v==null || (typeof v==='string' && v.trim()==='') || (k in out)) return;
-    out[k]={v: typeof v==='string'? v.trim() : v, src:String(src||'').replace(/\s+/g,' ').trim().slice(0,110)}; };
+    out[k]={v: typeof v==='string'? v.replace(/\s{2,}/g,' ').trim() : v, src:String(src||'').replace(/\s+/g,' ').trim().slice(0,110)}; };
   const END='(?=\\s{2,}|\\t|$)';
   const lab=(re)=>t.match(re);
 
   if((m=lab(new RegExp('(?:^|\\n)\\s*(?:patient(?:\\s+name)?|name)\\s*[:\\-]\\s*([^\\n]+?)'+END,'im')))){
-    let n=m[1].replace(/\s+(?:DOB|D\.O\.B|Sex|MRN|Age)\b.*$/i,'').trim();
+    let n=m[1].replace(/\s+(?:DOB|D\.O\.B|Sex|MRN|Age)\b.*$/i,'').replace(/\s+\S*[:#\d].*$/,'').trim();
     if(n.includes(',')){ const [last,...rest]=n.split(','); n=(rest.join(' ').trim()+' '+last.trim()).trim(); }
     n=n.replace(/\b([A-Z])([A-Z'\-]{1,})\b/g,(x,a,b)=>a+b.toLowerCase());
     if(/[A-Za-z]/.test(n)) put('name',n,m[0]);
   }
-  if((m=lab(/\b(?:DOB|D\.O\.B\.?|date\s+of\s+birth|birth\s*date)\s*[:\-]?\s*(\d{1,4}[\/\-.]\d{1,2}[\/\-.]\d{1,4}|[A-Za-z]{3,9}\.?\s+\d{1,2},?\s+\d{4})/i))){
+  if((m=lab(/\b(?:DOB|D\.O\.B\.?|[DJ][O0][B8]|date\s+of\s+birth|birth\s*date)\s*[:\-]?\s*(\d{1,4}[\/\-.]\d{1,2}[\/\-.]\d{1,4}|[A-Za-z]{3,9}\.?\s+\d{1,2},?\s+\d{4})/i))){
     const d=ikDate(m[1]); if(d) put('dob',d,m[0]);
   }
   if((m=lab(/\b(?:sex|gender)\s*[:\-]\s*(male|female|m|f)\b/i))) put('sexAtBirth',/^m/i.test(m[1])?'Male':'Female',m[0]);
@@ -70,7 +86,7 @@ function ikParse(text){
   } else if((m=lab(/\b(?:height|ht)\.?\s*[:\-]?\s*(\d{2,3}(?:\.\d+)?)\s*(cm|in(?:ches)?)\b/i))){
     const cm=/^in/i.test(m[2])? (+m[1])*2.54 : +m[1]; if(cm>100&&cm<230) put('heightCm',cm.toFixed(1),m[0]);
   }
-  if((m=lab(/\b(?:weight|wt)\.?\s*[:\-]?\s*(\d{2,3}(?:\.\d+)?)\s*(lbs?|pounds|kg)\b/i))){
+  if((m=lab(/\b(?:weight|wt)\.?\s*[:\-]?\s*(\d{2,3}(?:\.\d+)?)\s*(lbs?|[1I]bs?|pounds|kg)\b/i))){
     const kg=/^kg/i.test(m[2])? +m[1] : (+m[1])*0.45359237; if(kg>25&&kg<300) put('weightKg',kg.toFixed(1),m[0]);
   }
   if((m=lab(new RegExp('\\b(?:primary\\s+)?(?:insurance|payer|carrier)\\s*[:\\-]\\s*([^\\n]+?)'+END,'im')))) put('payer',ikPayer(m[1]),m[0]);
@@ -376,6 +392,16 @@ const IK_SAMPLE_FHIR = JSON.stringify({resourceType:'Bundle', type:'collection',
 
 
 /* Put parsed values into the intake. A field the person already typed is kept. */
+/* The current patient and the document disagree on name or date of birth:
+   returns the document's patient, so the screen can start a new one. */
+function ikOtherPatient(cur, found){
+  if(!cur) return null;
+  const key = n => String(n||'').toLowerCase().replace(/[^a-z ]/g,' ').split(/\s+/).filter(w=>w.length>1).sort().join(' ');
+  const nm = found.name && found.name.v, db = found.dob && found.dob.v;
+  const nameDiff = nm && cur.name && key(nm) && key(cur.name) && !key(nm).split(' ').some(w=>key(cur.name).split(' ').includes(w));
+  const dobDiff = db && cur.dob && db!==cur.dob;
+  return (nameDiff || dobDiff)? (nm || db) : null;
+}
 function ikApply(found, target){
   const T = target || intake;
   T.auto = T.auto||{}; T.docs = T.docs||[];

@@ -43,6 +43,19 @@ w.__t = 'L4-L5 and L5-S1 total disc replacement with prodisc L.';
 const lv2 = JSON.parse(JSON.stringify(w.eval('ikParse(__t)').surgery.v.levels));
 ok(lv2['L4-L5'] && lv2['L4-L5'].device==='prodisc L' && lv2['L5-S1'] && lv2['L5-S1'].tx==='adr', 'two-level lumbar disc replacement', JSON.stringify(lv2));
 
+// the same consult as text taken out of a PDF: wrapped lines and wide gaps
+const p = read('5-clinic-note-from-pdf.txt');
+ok(p.name==='Jane M Doe' && p.address==='1187 Hollister Ave Apt 3, Santa Monica, CA 90405' && p.cannabisStatus==='Never' && p.weightKg==='64.4', 'PDF text: name, address, cannabis and weight', JSON.stringify([p.name,p.address,p.cannabisStatus,p.weightKg]));
+ok(!p.surgery, 'PDF text: a wrapped "(C6-7 too degenerated for arthroplasty)" is not an operation', JSON.stringify(p.surgery||null));
+// a photo read with typical misreads ("Job" for DOB, "1b" for lb)
+w.__t = 'Patient: DOE, JANE M  Job: 03/14/1968  Sex: F\nVitals: Ht 5\'5"  Wt 142 1b';
+const o2 = JSON.parse(JSON.stringify(Object.fromEntries(Object.entries(w.eval('ikParse(__t)')).map(([k,v])=>[k,v.v]))));
+ok(o2.name==='Jane M Doe' && o2.dob==='1968-03-14' && o2.weightKg==='64.4', 'photo misreads: name stops at the next label, "Job" read as DOB, "1b" as lb', JSON.stringify([o2.name,o2.dob,o2.weightKg]));
+// a document for another patient never fills in the current one
+w.__t = doc('1-clinic-note.txt');
+ok(w.eval(`ikOtherPatient({name:'Daniel James Brennan', dob:'1971-07-22'}, ikParse(__t))`)==='Jane M Doe', 'a different patient is recognised');
+ok(w.eval(`ikOtherPatient({name:'Jane M Doe', dob:''}, ikParse(__t))`)===null && w.eval(`ikOtherPatient({}, ikParse(__t))`)===null, 'the same patient, or an empty form, is not');
+
 const [g, h0] = doc('4-stickers.txt').split('\n').filter(l=>/^[(+]/.test(l));
 const h = h0 + w.eval(`hibcCheck(${JSON.stringify(h0)})`);
 const lg = w.eval(`udiLookup(udiParse(${JSON.stringify(g)}))`), lh = w.eval(`udiLookup(udiParse(${JSON.stringify(h)}))`);

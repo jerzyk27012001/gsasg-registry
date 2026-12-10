@@ -85,16 +85,21 @@ function renderIntake(){
         el('span',{html: err? ICON.alert : ICON.check}),
         el('div',{style:'flex:1'},
           err ? el('span',{}, err)
-              : el('span',{}, el('b',{}, filled? `Filled ${filled} field${filled===1?'':'s'}. ` : 'Nothing new found. '),
+              : el('span',{}, intakeFillMsg.newPatient? el('b',{}, `This is a different patient (${intakeFillMsg.newPatient}), so a new patient was started. `) : null,
+                  el('b',{}, filled? `Filled ${filled} field${filled===1?'':'s'}. ` : 'Nothing new found. '),
                   filled? 'Add another source, or check the details.' : 'Try a clearer photo, another file, or dictate the details.',
                   kept? ` ${kept} field${kept===1?' was':'s were'} already filled and kept.` : '')),
         !err && filled ? el('button',{class:'btn sm',type:'button',onclick:()=>goStep(1)},'Check details →') : null));
     };
     const runText = (txt, srcName) => {
       const found = ikParse(txt);
+      /* a document for someone else never fills in the current patient */
+      const other = ikOtherPatient(intake, found);
+      if(other){ intake = newIntake(); intakeDocText = ''; intakeReadText = ''; }
       intakeFillMsg = ikApply(found);
+      if(other) intakeFillMsg.newPatient = other;
       intakeDocText = (intakeDocText.trim()? intakeDocText.trim()+'\n\n' : '') + `— ${srcName} —\n` + txt.trim();
-      ta.value = intakeDocText;
+      ta.value = intakeDocText; intakeReadText = intakeDocText;
       intake.docs.push({name:srcName, at:new Date().toISOString(), fields:Object.keys(found).length});
       intakeSave(); showResult(); paintSources(); paintBar();
     };
@@ -164,7 +169,12 @@ function renderIntake(){
         el('summary',{}, el('b',{},'Text read so far'), el('span',{class:'hint',style:'margin:0 0 0 8px'},'open to paste, edit or read again')),
         ta,
         el('div',{class:'row',style:'margin-top:12px'},
-          el('button',{class:'btn',type:'button',onclick:()=>{ if(!intakeDocText.trim()){ toast('Paste or dictate some text first'); return; } const txt=intakeDocText; intakeDocText=''; runText(txt,'Pasted text'); }},'Fill fields from this text'))),
+          el('button',{class:'btn',type:'button',onclick:()=>{ if(!intakeDocText.trim()){ toast('Paste or dictate some text first'); return; }
+            /* read only what was added since the last read */
+            const fresh = intakeReadText && intakeDocText.startsWith(intakeReadText);
+            const txt = fresh? intakeDocText.slice(intakeReadText.length) : intakeDocText;
+            if(!txt.trim()){ toast('Nothing new to read'); return; }
+            intakeDocText = fresh? intakeReadText : ''; runText(txt,'Pasted text'); }},'Fill fields from this text'))),
       el('div',{class:'hint',style:'margin:10px 0 4px;font-size:13.5px'},'Many patients at once? ', el('a',{href:'#',onclick:e=>{e.preventDefault();go('import');}},'Import an EHR export (CSV)')),
       el('div',{class:'capdemo'}, el('span',{class:'hint',style:'margin:0'},'Demo, synthetic records:'),
         el('button',{class:'btn sec sm',type:'button',onclick:()=>runText(IK_SAMPLE,'Sample referral')},'Try a sample referral'),
@@ -386,7 +396,7 @@ function renderIntake(){
       item.autoFields = Object.keys(item.auto); delete item.auto;
       const q = intakeQueue(); q.push(item); intakeQueueSet(q);
       intakeSent = {id:item.id, name:item.name};
-      intake = newIntake(); intakeStep = 0; intakeDocText=''; intakeFillMsg=null;
+      intake = newIntake(); intakeStep = 0; intakeDocText=''; intakeReadText=''; intakeFillMsg=null;
       try{ localStorage.removeItem(INTAKE_CUR_KEY); }catch(e){}
       buildNav(); draw(); try{ window.scrollTo({top:0,behavior:'instant'}); }catch(e){}
     }
@@ -426,7 +436,7 @@ function renderIntake(){
           el('button',{class:'btn sm',type:'button',onclick:()=>goStep(1)},'Fill in')) : null,
         confirmBox,
         el('div',{class:'row',style:'margin-top:18px'}, sendBtn,
-          el('button',{class:'btn sec',type:'button',onclick:e=>ikTwoTap(e.currentTarget,()=>{ intake=newIntake(); intakeStep=0; intakeDocText=''; intakeFillMsg=null; intakeSave(); draw(); },'Tap again to clear')},'Start over'))),
+          el('button',{class:'btn sec',type:'button',onclick:e=>ikTwoTap(e.currentTarget,()=>{ intake=newIntake(); intakeStep=0; intakeDocText=''; intakeReadText=''; intakeFillMsg=null; intakeSave(); draw(); },'Tap again to clear')},'Start over'))),
       queueCard());
   }
 

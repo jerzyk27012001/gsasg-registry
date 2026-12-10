@@ -44,6 +44,7 @@ Failed 4 months of physical therapy and two epidural steroid injections.
 MRI 10/2026 shows C5-C6 and C6-C7 foraminal stenosis.`;
 
 let intake = null, intakeStep = 0, intakeUnits = 'us', intakeDocText = '', intakeSent = null, intakeFillMsg = null;
+let intakeReadText = '';   /* the part of the text box already read */
 
 function newIntake(){
   return {id:'IN-'+Date.now().toString(36).toUpperCase(), created:new Date().toISOString(),
