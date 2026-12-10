@@ -720,6 +720,43 @@ body.ikfocus .burger{display:none !important}
 .ptabnote{margin:12px 0 4px !important;font-size:13px}
 .pclose{color:var(--crit);font-weight:550}
 table.tbl td{vertical-align:middle}
+/* ============================ patient questionnaire ============================ */
+body.patientview .nav, body.patientview .burger{display:none !important}
+body.patientview #content{max-width:560px;margin:0 auto}
+.sv{padding:18px 4px 40px}
+.svexit{background:none;border:1px dashed var(--border);border-radius:8px;padding:6px 10px;font:inherit;font-size:12px;color:var(--muted);cursor:pointer;margin-bottom:14px}
+.svtop{margin-bottom:14px}
+.svorg{font-weight:650;font-size:15px;margin-bottom:8px}
+.svprog{height:6px;border-radius:3px;background:var(--grid);overflow:hidden}
+.svprog i{display:block;height:100%;background:var(--s1);transition:width .25s}
+.svstep{font-size:12.5px;color:var(--muted);margin-top:6px}
+.svcard{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:22px 20px}
+.svcard h2{font-size:24px;margin:2px 0 8px;letter-spacing:-.01em}
+.svcard p{font-size:16px;color:var(--ink-2);line-height:1.5;margin:0 0 16px}
+.svsec{font-size:12.5px;color:var(--muted);font-weight:600}
+.svopts{display:flex;flex-direction:column;gap:10px}
+.svopts button{display:flex;align-items:center;gap:14px;text-align:left;min-height:56px;padding:12px 16px;border-radius:12px;border:1px solid var(--border);background:var(--surface-2);font:inherit;font-size:16.5px;color:var(--ink);cursor:pointer}
+.svopts button b{width:30px;height:30px;border-radius:50%;background:var(--surface);border:1px solid var(--border);display:inline-flex;align-items:center;justify-content:center;font-size:14px;flex:none}
+.svopts button[aria-pressed="true"]{background:var(--s1);color:#fff;border-color:var(--s1)}
+.svrow2{flex-direction:row;flex-wrap:wrap}.svrow2 button{flex:1 1 45%}
+.svlab{font-weight:600;margin:6px 0 8px}
+.svnrs{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.svnrs button{min-height:54px;border-radius:12px;border:1px solid var(--border);background:var(--surface-2);font:inherit;font-size:18px;font-weight:600;color:var(--ink);cursor:pointer}
+.svnrs button[aria-pressed="true"]{background:var(--s1);color:#fff;border-color:var(--s1)}
+.svends{grid-column:1/-1;display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted)}
+.svvas{font-size:44px;font-weight:700;text-align:center;margin:6px 0}
+.svrange{width:100%;height:36px;accent-color:var(--s1)}
+.svnext{width:100%;min-height:54px;margin-top:16px;border-radius:12px;border:0;background:var(--s1);color:#fff;font:inherit;font-size:17px;font-weight:600;cursor:pointer}
+.svfoot{margin-top:16px;display:flex}
+.svback{background:none;border:0;color:var(--muted);font:inherit;font-size:14px;cursor:pointer;padding:6px 0}
+.svnote{font-size:12px;color:var(--muted);margin-top:12px}
+.svdone{text-align:center}
+.svdone .big{width:60px;height:60px;border-radius:50%;background:var(--s1);color:#fff;display:inline-flex;align-items:center;justify-content:center;margin-bottom:10px}
+.svdone .big svg{width:32px;height:32px}
+.svscore{font-weight:600;color:var(--ink) !important}
+.ladder{margin:0;padding-left:18px;line-height:1.8;font-size:14px}
+.smsb{background:var(--surface-2);border:1px solid var(--border);border-radius:14px 14px 14px 4px;padding:10px 12px;font-size:13.5px;margin-bottom:8px;max-width:420px}
+.olab{font-size:13px;white-space:nowrap}
 /* ============================ import ============================ */
 .impmap{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:0 14px}
 .impmap .inp{font-size:14.5px;min-height:42px;padding:8px 10px}
@@ -4732,8 +4769,12 @@ function renderProms(){
   const tabs = [['due','Due now',due.length],['soon','Next 30 days',soon.length],['missed','Missed',missed.length],['all','All patients',CASES.length]];
   const body = el('div',{});
   const tabBar = el('div',{class:'ptabs',role:'tablist'});
-  const sendBtn = (c,tp,label='Send link') => el('button',{class:'btn sec sm',type:'button',
-    onclick:e=>{ e.stopPropagation(); toast(`Questionnaire link queued for ${lastFirst(c.name)} (${TP[tp.k].label})`); }}, label);
+  const sendBtn = (c,tp,label) => { const r=outreachGet(c,tp.k);
+    return el('button',{class:'btn sec sm',type:'button',
+      onclick:e=>{ e.stopPropagation(); const x=outreachSend(c,tp.k); toast(x.reminders? `Reminder sent to ${lastFirst(c.name)} (simulated)` : `Link sent to ${lastFirst(c.name)} by ${x.channel} (simulated)`); draw(); }},
+      label || (r && r.sentAt? 'Send reminder' : 'Send link')); };
+  const asPatient = (c,tp) => el('button',{class:'btn sec sm',type:'button',title:'Open the questionnaire the patient sees',
+    onclick:e=>{ e.stopPropagation(); surveyOpen(c,tp.k); }},'Patient view');
 
   function draw(){
     tabBar.innerHTML='';
@@ -4742,11 +4783,11 @@ function renderProms(){
     body.innerHTML='';
     if(promTab==='due') body.append(
       el('p',{class:'hint ptabnote'},'Questionnaires that can be collected now. Soonest to close first.'),
-      tableEl([{label:'Patient',key:'p'},{label:'Visit',key:'t'},{label:'Window closes',key:'w'},{label:'Send by',key:'m'},{label:'',key:'a'}],
+      tableEl([{label:'Patient',key:'p'},{label:'Visit',key:'t'},{label:'Window closes',key:'w'},{label:'Link',key:'m'},{label:'',key:'a'}],
         due.map(q=>({p:who(q.c), t:TP[q.tp.k].label,
           w: el('span',{class: q.closes<=7? 'pclose':''}, `${dateStr(at(q.c,q.tp.days+win(q.tp.k)))} · ${rel(q.closes)}`),
-          m: contact(q.c),
-          a: el('div',{class:'row',style:'gap:6px;justify-content:flex-end;flex-wrap:nowrap'}, sendBtn(q.c,q.tp),
+          m: el('span',{class:'olab'}, outreachLabel(q.c,q.tp.k)),
+          a: el('div',{class:'row',style:'gap:6px;justify-content:flex-end;flex-wrap:nowrap'}, sendBtn(q.c,q.tp), asPatient(q.c,q.tp),
                el('button',{class:'btn sm',type:'button',onclick:e=>{ e.stopPropagation(); openCase(q.c.id); caseHub={tile:'visits',sub:'prom'}; go('case'); }},'Enter scores')),
           __click:()=>openCase(q.c.id)})), {empty:'Nothing due right now.'}));
     if(promTab==='soon') body.append(
@@ -4791,6 +4832,7 @@ function renderProms(){
 
   return el('div',{},
     el('div',{class:'card',style:'padding:0;overflow:hidden'}, el('div',{style:'padding:14px 18px 0'}, tabBar), el('div',{style:'padding:4px 18px 16px'}, body)),
+    el('div',{class:'mt'}, outreachCard(due)),
     el('div',{class:'grid g21 mt'},
       card('Collection rate by visit','Patients past each visit who returned questionnaires. Target is 80% at every visit.',
         tableEl([{label:'Visit',key:'t'},{label:'Eligible',key:'d',num:true,mono:true},{label:'Collected',key:'n',num:true,mono:true},{label:'Rate',key:'r',num:true,mono:true}],
@@ -8519,12 +8561,161 @@ function renderImport(){
   return wrap;
 }
 
+/* ============================ QUESTIONNAIRES BY TEXT ============================
+   Each follow-up window opens → a text (and email) with a one-time link goes out;
+   reminders on day 3 and day 7; on day 14 the coordinator gets a phone-call task.
+   The patient answers on their phone, no login; scores land on the case. A "yes"
+   to "another operation?" raises a records request for the coordinator.
+   Sending is simulated in this demo. */
+const OUTREACH_KEY = 'gsasg_outreach_v1';
+const OUTREACH_LADDER = [[0,'Text and email with the link'],[3,'Reminder text'],[7,'Second reminder (text and email)'],[14,'Coordinator phone call']];
+const SMS_TEXT = {
+  English: (first, tp, site) => `Hi ${first}, it's ${site}. Your ${tp} check-in after spine surgery is ready (5 min): [link]. Reply STOP to opt out.`,
+  Spanish: (first, tp, site) => `Hola ${first}, le escribe ${site}. Su control de ${tp} tras la cirugía de columna está listo (5 min): [link]. Responda STOP para no recibir más.`,
+};
+const TP_ES = {'6 wk':'6 semanas','3 mo':'3 meses','6 mo':'6 meses','1 yr':'1 año','2 yr':'2 años','3 yr':'3 años','4 yr':'4 años','5 yr':'5 años','7 yr':'7 años','10 yr':'10 años'};
+function outreachAll(){ try{ return JSON.parse(localStorage.getItem(OUTREACH_KEY)||'{}'); }catch(e){ return {}; } }
+function outreachGet(c,k){ return outreachAll()[c.id+'|'+k] || null; }
+function outreachSet(c,k,rec){ const a=outreachAll(); a[c.id+'|'+k]=rec; try{ localStorage.setItem(OUTREACH_KEY, JSON.stringify(a)); }catch(e){} }
+function outreachSend(c,k){
+  const r = outreachGet(c,k) || {sentAt:null, reminders:0, opened:false, completed:false, channel:''};
+  const ch = [c.phone && (!c.contactPrefs || c.contactPrefs.textOk!==false)? 'text' : null, c.email? 'email' : null].filter(Boolean);
+  if(!r.sentAt){ r.sentAt=new Date().toISOString(); r.channel = ch.join(' + ') || 'phone call'; }
+  else r.reminders++;
+  outreachSet(c,k,r); return r;
+}
+function outreachLabel(c,k){
+  const r = outreachGet(c,k);
+  if(!r || !r.sentAt) return 'Not sent';
+  if(r.completed) return 'Completed';
+  if(r.opened) return 'Opened, not finished';
+  return r.reminders? `Reminder ${r.reminders} sent` : `Sent by ${r.channel}`;
+}
+/* Disability sections. Production uses the licensed ODI 2.1a / NDI wording; the
+   demo shows section names with a plain 0–5 scale. */
+const DIS_SECTIONS = {
+  Lumbar:['Pain intensity','Personal care','Lifting','Walking','Sitting','Standing','Sleeping','Sex life','Social life','Travelling'],
+  Cervical:['Pain intensity','Personal care','Lifting','Reading','Headaches','Concentration','Work','Driving','Sleeping','Recreation'],
+};
+const DIS_LEVELS = ['No problem','Very mild','Moderate','Fairly severe','Very severe','Worst possible'];
+let surveyCtx = null;   /* {caseId, k, step, a:{}} */
+function surveyOpen(c,k){
+  const r = outreachGet(c,k) || outreachSend(c,k); r.opened = true; outreachSet(c,k,r);
+  surveyCtx = {caseId:c.id, k, step:0, a:{dis:{}}, back:current};
+  go('survey');
+}
+function surveySteps(c){
+  const S = DIS_SECTIONS[c.region==='Lumbar'? 'Lumbar' : 'Cervical'];
+  return [
+    ...S.map((t,i)=>({kind:'dis', i, t})),
+    {kind:'nrs', key:'axial', t: c.region==='Lumbar'? 'Back pain' : 'Neck pain', q:'How bad has your '+(c.region==='Lumbar'?'back':'neck')+' pain been over the last week?'},
+    {kind:'nrs', key:'limb', t: c.region==='Lumbar'? 'Leg pain' : 'Arm pain', q:'How bad has your '+(c.region==='Lumbar'?'leg':'arm')+' pain been over the last week?'},
+    {kind:'vas', t:'Your health today', q:'Move the slider: 100 is the best health you can imagine, 0 the worst.'},
+    {kind:'pick', key:'again', t:'Your operation', q:'Knowing what you know now, would you have the same operation again?', opts:['Yes','Not sure','No']},
+    {kind:'pick', key:'work', t:'Work', q:'Which describes you now?', opts:['Working, full duties','Working, lighter duties','Off work because of my spine','Retired or not working for other reasons']},
+    {kind:'pick', key:'reop', t:'Another operation', q:'Since your last questionnaire, have you had another operation on your spine?', opts:['No','Yes']},
+    {kind:'reop', t:'About that operation', q:'Where and when was it?'},
+  ];
+}
+function surveyScore(c, a){
+  const vals = Object.values(a.dis).filter(v=>v!=null);
+  const primary = vals.length? Math.round(vals.reduce((x,y)=>x+y,0) / (5*vals.length) * 100) : null;
+  return {primary, axial:a.axial??null, limb:a.limb??null, eq5d:null, eqVas:a.vas??null,
+    satisfied: a.again==='Yes', repeat:a.again||null, workStatus:a.work||null, source:'Patient by text', answered:vals.length};
+}
+function surveyFinish(c){
+  const k = surveyCtx.k, a = surveyCtx.a;
+  c.proms[k] = {...surveyScore(c,a), at:new Date().toISOString().slice(0,10)};
+  if(a.reop==='Yes'){
+    c.outsideCare = c.outsideCare||[];
+    c.outsideCare.push({tp:k, date:new Date().toISOString().slice(0,10), er:false, admitted:true, surgery:true, injection:false,
+      where:a.reopWhere||'Not stated', details:'Spine operation reported by the patient ('+(a.reopWhen||'date not stated')+')', status:'To verify'});
+    c.queries = c.queries||[];
+    c.queries.push({id:'Q'+Math.floor(1000+Math.random()*9000), field:'Secondary surgery', section:'s_external',
+      reason:`Patient reported another spine operation at the ${TP[k].label} questionnaire (${a.reopWhere||'place not stated'}, ${a.reopWhen||'date not stated'}). Obtain the operative record.`,
+      raised:new Date().toISOString().slice(0,10), raisedBy:'Patient questionnaire', status:'Open', response:null});
+  }
+  logAudit(c,'Questionnaire received','PROM '+TP[k].label,'—','by text');
+  const r = outreachGet(c,k)||{}; r.completed=true; r.completedAt=new Date().toISOString(); outreachSet(c,k,r);
+  if(typeof liveFlush==='function' && LIVE) liveFlush();
+}
+function renderSurvey(){
+  const c = surveyCtx && ALL_CASES.find(x=>x.id===surveyCtx.caseId);
+  if(!c) return el('div',{class:'empty'},'This link has expired.');
+  const steps = surveySteps(c).filter(s=>s.kind!=='reop' || surveyCtx.a.reop==='Yes');
+  const st = surveyCtx; const a = st.a;
+  const first = (c.name||'').split(' ')[0];
+  const exit = el('button',{class:'svexit',type:'button',onclick:()=>{ const b=st.back||'proms'; surveyCtx=null; go(b); }},'Exit patient view (demo)');
+  if(st.step>=steps.length){
+    const sc = c.proms[st.k];
+    const pre = c.proms.pre && c.proms.pre.primary;
+    return el('div',{class:'sv'}, exit, el('div',{class:'svcard svdone'},
+      el('div',{class:'big',html:ICON.check}),
+      el('h2',{},`Thank you, ${first}`),
+      el('p',{},'Your answers have been sent to your surgeon’s team. We will check in again at your next follow-up.'),
+      pre!=null && sc && sc.primary!=null ? el('p',{class:'svscore'}, `Your disability score: ${pre} before surgery → ${sc.primary} now (lower is better).`) : null,
+      a.reop==='Yes'? el('p',{class:'hint'},'You told us about another operation. Our coordinator will contact you for the records.') : null));
+  }
+  const s = steps[st.step];
+  /* count again after each answer: a "yes" to another operation adds a question */
+  const next = () => { st.step++; const total = surveySteps(c).filter(x=>x.kind!=='reop' || st.a.reop==='Yes').length;
+    if(st.step>=total && !st.done){ st.done=true; surveyFinish(c); } go('survey'); window.scrollTo && window.scrollTo(0,0); };
+  const back = st.step>0? el('button',{class:'svback',type:'button',onclick:()=>{ st.step--; go('survey'); }},'← Back') : el('span');
+  let body;
+  if(s.kind==='dis'){
+    body = el('div',{class:'svopts'}, DIS_LEVELS.map((t,v)=>el('button',{type:'button','aria-pressed':String(a.dis[s.i]===v),onclick:()=>{ a.dis[s.i]=v; next(); }},
+      el('b',{},String(v)), t)));
+  } else if(s.kind==='nrs'){
+    body = el('div',{class:'svnrs'}, [...Array(11).keys()].map(v=>el('button',{type:'button','aria-pressed':String(a[s.key]===v),onclick:()=>{ a[s.key]=v; next(); }}, String(v))),
+      el('div',{class:'svends'}, el('span',{},'No pain'), el('span',{},'Worst imaginable')));
+  } else if(s.kind==='vas'){
+    const out = el('div',{class:'svvas'}, String(a.vas ?? 70));
+    body = el('div',{}, out, el('input',{type:'range',min:'0',max:'100',value:String(a.vas ?? 70),class:'svrange',oninput:e=>{ a.vas=+e.target.value; out.textContent=e.target.value; }}),
+      el('button',{class:'svnext',type:'button',onclick:()=>{ if(a.vas==null) a.vas=70; next(); }},'Next'));
+  } else if(s.kind==='pick'){
+    body = el('div',{class:'svopts'}, s.opts.map(o=>el('button',{type:'button','aria-pressed':String(a[s.key]===o),onclick:()=>{ a[s.key]=o; next(); }}, o)));
+  } else {
+    body = el('div',{},
+      el('div',{class:'svlab'},'Where'), el('div',{class:'svopts svrow2'}, ['At the same hospital','At another hospital'].map(o=>el('button',{type:'button','aria-pressed':String(a.reopWhere===o),onclick:()=>{ a.reopWhere=o; go('survey'); }}, o))),
+      el('div',{class:'svlab'},'When'), el('div',{class:'svopts svrow2'}, ['In the last 3 months','3 to 12 months ago','More than a year ago'].map(o=>el('button',{type:'button','aria-pressed':String(a.reopWhen===o),onclick:()=>{ a.reopWhen=o; go('survey'); }}, o))),
+      el('button',{class:'svnext',type:'button',onclick:next},'Send my answers'));
+  }
+  const pct = Math.round(100*st.step/steps.length);
+  return el('div',{class:'sv'}, exit,
+    el('div',{class:'svtop'}, el('div',{class:'svorg'}, c.site), el('div',{class:'svprog'}, el('i',{style:`width:${pct}%`})),
+      el('div',{class:'svstep'}, `${TP[st.k].label} check-in · question ${st.step+1} of ${steps.length}`)),
+    el('div',{class:'svcard'},
+      s.kind==='dis'? el('div',{class:'svsec'}, `Section ${s.i+1} of 10`) : null,
+      el('h2',{}, s.t),
+      el('p',{}, s.kind==='dis'? `How much does your ${c.region==='Lumbar'?'back':'neck'} problem affect this today? 0 is no problem, 5 the worst.` : s.q),
+      body,
+      s.kind==='dis' && s.i===0? el('div',{class:'svnote'},'Demo wording. The registry uses the licensed '+(c.region==='Lumbar'?'ODI 2.1a':'NDI')+' questions.') : null,
+      el('div',{class:'svfoot'}, back)));
+}
+/* coordinator's view of outreach, shown on the Follow-up screen */
+function outreachCard(due){
+  const site = (SITE_ROSTER[0]||{}).site || 'your surgeon’s office';
+  return card('How follow-up runs itself','When a window opens, the patient gets a text and an email with a one-time link. Reminders follow; the coordinator only calls the few who do not answer. Sending is simulated in this demo; in production it runs through an SMS service covered by a HIPAA agreement.',
+    el('div',{class:'grid g2',style:'gap:18px'},
+      el('div',{},
+        el('div',{style:'font-weight:600;margin-bottom:6px'},'Reminder steps'),
+        el('ol',{class:'ladder'}, OUTREACH_LADDER.map(([d,t])=>el('li',{}, el('b',{}, d===0? 'Day 0' : 'Day '+d), ' — '+t))),
+        el('div',{class:'row',style:'margin-top:12px'},
+          el('button',{class:'btn sm',type:'button',onclick:()=>{ let n=0; due.forEach(q=>{ if(!outreachGet(q.c,q.tp.k)){ outreachSend(q.c,q.tp.k); n++; } }); toast(n? `${n} link${n===1?'':'s'} sent (simulated)` : 'All due patients already have a link'); go('proms'); }},'Send all due links'))),
+      el('div',{},
+        el('div',{style:'font-weight:600;margin-bottom:6px'},'First text'),
+        el('div',{class:'smsb'}, SMS_TEXT.English('Maria','1-year',site)),
+        el('div',{class:'smsb'}, SMS_TEXT.Spanish('María', TP_ES['1 yr'],site)),
+        el('div',{class:'hint',style:'margin:6px 0 0'},'Consent to texts is recorded at Add patient. STOP replies end texts for that patient.'))));
+}
+
 /* ============================ router ============================ */
 const SCREENS = {
   pitch: {title:'MPSR', crumb:'The case for a motion preservation registry', icon:'info', nav:'The case', render:renderPitch, extra:true},
   dash:  {title:'Dashboard', crumb:'Site and registry-wide overview', icon:'dash', nav:'Overview', render:renderDashboard, iniOnly:true},
   cases: {title:'Patients', crumb:'Everyone enrolled in the registry', icon:'list', nav:'Patients', render:renderCases},
   case:  {title:'Patient record', crumb:'Choose a section, then the detail you need', icon:'list', hidden:true, render:renderCase},
+  survey:{title:'Check-in', crumb:'', icon:'survey', hidden:true, render:renderSurvey},
   surgery:{title:'After surgery', crumb:'Confirm what was done where: dictate, snap, scan, confirm', icon:'check', nav:'After surgery', render:renderAfterSurgery},
   import:{title:'Import patients', crumb:'A patient export from DrChrono or any EHR', icon:'list', nav:'Import patients', render:renderImport},
   intake:{title:'Add patient', crumb:'From a photo, an EHR file, your voice or pasted text', icon:'tablet', nav:'Add patient', render:renderIntake},
@@ -8592,7 +8783,8 @@ function go(k){
   $('#scTitle').textContent = current==='case' && openCaseId ? openCaseId : current==='cases' && !isINI()? 'My patients' : s.title;
   $('#scCrumb').textContent = current==='cases' && !isINI()? 'Patients at your site' : s.crumb;
   /* the landing page is its own header — the app chrome would only repeat it */
-  $('.topbar').style.display = current==='pitch' ? 'none' : '';
+  $('.topbar').style.display = current==='pitch' || current==='survey' ? 'none' : '';
+  document.body.classList.toggle('patientview', current==='survey');
   $('#content').style.maxWidth = current==='pitch' ? 'none' : '';
   document.body.classList.remove('navopen');
   if(current!=='intake') document.body.classList.remove('ikfocus');
