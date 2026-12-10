@@ -106,7 +106,7 @@ ok(!!startBtn, 'Enroll case offers the queued patient', startBtn && startBtn.tex
 click(startBtn); if(startBtn.isConnected) click(startBtn);  // second tap replaces the form already open
 ok(ev('draft.name')==='Daniel Brennan' && ev('draft.dob')==='1971-07-22' && ev('draft.region')==='Cervical', 'draft filled from intake');
 ok(ev('draft.payer')==='Commercial' && ev('draft.mrn')==='NSG-204817' && ev('draft.intakeImages.length')===2, 'payer, chart id, images carried over');
-ok(/Started from iPad intake/.test(d.querySelector('#content').textContent), 'banner on Enroll case');
+ok(/Filled from Add patient/.test(d.querySelector('#content').textContent), 'banner on Enroll case');
 
 // site account sees only its own site's queue
 ev(`currentUser = ACCOUNTS.find(a=>a.scope!=='all' && a.scope!==SITE_ROSTER[0].site); applyScope();`);

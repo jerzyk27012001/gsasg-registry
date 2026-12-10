@@ -30,7 +30,7 @@ try{
 }catch(e){ console.log('FAIL case detail: '+e.stack); process.exit(1); }
 
 try{
-  g('new');
+  g('newfull');
   const sels = [...w.document.querySelectorAll('.lvrow select')];
   sels[0].value='adr'; sels[0].dispatchEvent(new w.Event('change'));
   const sels2 = [...w.document.querySelectorAll('.lvrow select')];
@@ -97,7 +97,7 @@ try{
   w.document.querySelector('.xbtn').dispatchEvent(new w.MouseEvent('click',{bubbles:true}));
 }catch(e){ console.log('FAIL modal: '+e.stack); process.exit(1); }
 try{
-  g('new');
+  g('newfull');
   const n=w.document.querySelector('#content');
   console.log('\nenroll form: inputs='+n.querySelectorAll('input').length+' selects='+n.querySelectorAll('select').length+
     ' comorbidity boxes='+n.querySelectorAll('.chkgrid input').length+' med rows='+n.querySelectorAll('.medrow').length);

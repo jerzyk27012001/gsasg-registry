@@ -720,6 +720,18 @@ body.ikfocus .burger{display:none !important}
 .ptabnote{margin:12px 0 4px !important;font-size:13px}
 .pclose{color:var(--crit);font-weight:550}
 table.tbl td{vertical-align:middle}
+/* ============================ enroll (core) ============================ */
+.enbody{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;align-items:start}
+.enbody>.card{margin-bottom:16px}
+.enbody>.enopen{grid-column:1 / -1}
+@media (max-width:820px){.enbody{grid-template-columns:1fr}}
+.ensec .ikrev{grid-template-columns:minmax(120px,42%) 1fr;gap:6px 12px;font-size:14px}
+.ensec .enhead{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.ensec .enhead h3{margin:0}
+.enf{margin-bottom:18px}
+.enfmiss>.lab{color:var(--crit)}
+.enmiss{box-shadow:0 0 0 2px color-mix(in srgb,var(--crit) 22%,transparent)}
+.st.ok{color:var(--good)}
 /* ============================ case hub ============================ */
 .hubtop{display:grid;grid-template-columns:minmax(250px,300px) minmax(0,1fr) minmax(230px,290px);gap:18px;align-items:start}
 .hubhead{font-size:18px;font-weight:650;letter-spacing:-.01em;margin:4px 0 10px;color:var(--ink)}
@@ -2776,7 +2788,7 @@ function renderCases(){
         countEl,
         el('span',{class:'hint',style:'margin:0'},'Click a row to open the case record'),
         el('div',{class:'spacer'}),
-        el('button',{class:'btn sec sm',type:'button',onclick:()=>go('new')},'Full enrollment form'),
+        el('button',{class:'btn sec sm',type:'button',onclick:()=>{ draft=null; clearDraftLocal(); draft=newDraft('Cervical',false); go('new'); }},'Enroll by hand'),
         el('button',{class:'btn sm',type:'button',onclick:()=>go('intake')},'Add patient')),
       body)
   );
@@ -3845,6 +3857,8 @@ function newDraft(region='Cervical', seeded=false){
     d.alcoholStatus='Occasional (\u2264 2 /wk)'; d.alcoholYears='20';
     d.cannabisStatus='Occasional'; d.cannabisYears='4';
     d.otherDrugs='None';
+    d.diabetes='No'; d.osteoporosis='No'; d.priorSpine='None'; d.wcLit='No'; d.dxCat='Radiculopathy';
+    d.surgeryDate=new Date().toISOString().slice(0,10); d.ioComp='None'; d.losNights='0';
     d.meds=[{agent:'Naproxen',cls:'NSAID',dose:'500',unit:'mg',route:'PO',freq:'BID',start:'2025-09'},
             {agent:'Gabapentin',cls:'Neuropathic agent',dose:'300',unit:'mg',route:'PO',freq:'TID',start:'2026-05'},
             {agent:'Semaglutide (Ozempic, Wegovy)',cls:'GLP-1 receptor agonist',dose:'0.5',unit:'mg',route:'SC',freq:'Weekly',start:'2026-02'}];
@@ -3863,31 +3877,32 @@ function ageFromDob(s){
 /* Required fields for a complete enrollment. Each entry: key, label, section,
    and optionally a test (defaults to "has a value") and a condition that
    decides whether the field applies at all. */
+/* Core dataset v0.1: what must be there before a case is saved as complete.
+   Optional items (contact details beyond phone, medications, alcohol, cannabis,
+   coverage, trial) live on the full form. */
 const ENROLL_REQ = [
-  {key:'name',          label:'Full name',          sec:'Identity'},
-  {key:'dob',           label:'Date of birth',      sec:'Identity'},
-  {key:'sexAtBirth',    label:'Sex at birth',       sec:'Identity'},
-  {key:'ethnicity',     label:'Ethnicity',          sec:'Demographics'},
-  {key:'race',          label:'Race',               sec:'Demographics'},
-  {key:'heightCm',      label:'Height',             sec:'Anthropometrics'},
-  {key:'weightKg',      label:'Weight',             sec:'Anthropometrics'},
-  {key:'phone',         label:'Phone',              sec:'Contact'},
-  {key:'doctorInCharge',label:'Doctor in charge',   sec:'Care team'},
-  {key:'consentSigned', label:'Signed consent',     sec:'Enrollment & consent', test:d=>d.consentSigned==='Yes'},
-  {key:'trialName',     label:'Which clinical trial', sec:'Enrollment & consent', when:d=>d.trialYes==='Yes'},
-  {key:'tobaccoStatus', label:'Tobacco status',     sec:'Substance use'},
-  {key:'tobaccoPackYears', label:'Tobacco pack-years', sec:'Substance use', when:d=>['Current','Former'].includes(d.tobaccoStatus)},
-  {key:'alcoholStatus', label:'Alcohol status',     sec:'Substance use'},
-  {key:'cannabisStatus',label:'Cannabis status',    sec:'Substance use'},
-  {key:'cannabisYears', label:'Years of cannabis use', sec:'Substance use', when:d=>d.cannabisStatus && d.cannabisStatus!=='Never'},
-  {key:'dx',            label:'Diagnosis',          sec:'Presentation'},
-  {key:'payer',         label:'Payer',              sec:'Coverage & setting'},
-  {key:'priorAuth',     label:'Prior authorization',sec:'Coverage & setting'},
-  {key:'denialReason',  label:'Denial reason',      sec:'Coverage & setting', when:d=>d.priorAuth==='Denied'},
-  {key:'setting',       label:'Setting of care',    sec:'Coverage & setting'},
-  {key:'symptomMonths', label:'Symptom duration',   sec:'Presentation'},
-  {key:'levels',        label:'At least one treated level', sec:'Operative record',
+  {key:'name',          label:'Full name',          sec:'Patient'},
+  {key:'dob',           label:'Date of birth',      sec:'Patient'},
+  {key:'sexAtBirth',    label:'Sex at birth',       sec:'Patient'},
+  {key:'ethnicity',     label:'Ethnicity',          sec:'Patient'},
+  {key:'race',          label:'Race',               sec:'Patient'},
+  {key:'heightCm',      label:'Height',             sec:'Patient'},
+  {key:'weightKg',      label:'Weight',             sec:'Patient'},
+  {key:'phone',         label:'Mobile phone',       sec:'Patient'},
+  {key:'doctorInCharge',label:'Surgeon',            sec:'Patient'},
+  {key:'tobaccoStatus', label:'Tobacco',            sec:'Health history'},
+  {key:'diabetes',      label:'Diabetes',           sec:'Health history'},
+  {key:'osteoporosis',  label:'Osteoporosis or osteopenia', sec:'Health history'},
+  {key:'priorSpine',    label:'Prior spine surgery',sec:'Health history'},
+  {key:'wcLit',         label:"Workers' compensation or litigation", sec:'Health history'},
+  {key:'dxCat',         label:'Primary diagnosis',  sec:'Indication'},
+  {key:'symptomMonths', label:'Symptom duration',   sec:'Indication'},
+  {key:'surgeryDate',   label:'Date of surgery',    sec:'Operation'},
+  {key:'levels',        label:'Levels and procedure', sec:'Operation',
     test:d=>Object.values(d.levels).some(L=>L.tx!=='none')},
+  {key:'ioComp',        label:'Intra-operative complications', sec:'Operation'},
+  {key:'losNights',     label:'Length of stay',     sec:'Operation'},
+  {key:'consentSigned', label:'Signed consent',     sec:'Consent', test:d=>d.consentSigned==='Yes'},
 ];
 const DRAFT_KEY = 'mpsr_enroll_draft_v1';
 function saveDraftLocal(){ try{ localStorage.setItem(DRAFT_KEY, JSON.stringify(draft)); return true; }catch(e){ return false; } }
@@ -4289,73 +4304,7 @@ function renderNew(){
           el('button',{class:'btn sec sm',type:'button',onclick:()=>doSave()},'Save as incomplete')))));
   }
 
-  async function doSave(){
-    let liveId=null;
-    if(LIVE){
-      const {data,error}=await sb.rpc('next_case_id');
-      if(error || !data){ toast('Could not get a case number — '+(error?error.message:'no access')); return; }
-      liveId=data;
-    }
-    const i=ALL_CASES.length;
-    const h=parseFloat(draft.heightCm)||null, w=parseFloat(draft.weightKg)||null;
-    const nc = {
-      id: liveId || 'MPSR-'+String(1000+i),
-      name: draft.name || 'Unnamed patient',
-      dob: draft.dob? new Date(draft.dob) : null,
-      sex: draft.sexAtBirth==='Male'?'M':'F',
-      heightCm:h, weightKg:w,
-      ethnicity:draft.ethnicity||null, race:draft.race||null,
-      education:draft.education||null, workType:draft.workType||null,
-      consent:{given:draft.consentSigned==='Yes', version:'MPSR-ICF v1.2', date:new Date(),
-        imaging:draft.consentImaging==='Yes', industryShare:draft.consentIndustry==='Yes', recontactYears:10},
-      mrn: draft.mrn || '•••'+ri(100,999), site:(draft.intakeMeta&&draft.intakeMeta.site&&SITES.includes(draft.intakeMeta.site))? draft.intakeMeta.site : SITES[0], surgeon:draft.doctorInCharge||SURGEONS[0],
-      age: ageFromDob(draft.dob) ?? ri(32,64),
-      /* derived from the detailed answers, so there is one place to enter each fact */
-      smoker: draft.tobaccoStatus==='Current',
-      diabetes: draft.comorbidities.includes('Diabetes mellitus'),
-      osteoporosis: draft.comorbidities.includes('Osteoporosis / osteopenia'), tScore:null,
-      workersComp:false, litigation:false,
-      preopOpioid: draft.meds.some(m=>m.cls==='Opioid'),
-      symptomMonths: parseInt(draft.symptomMonths)||null,
-      priorSurgery: draft.priorSurgeryYN==='Yes', dx:draft.dx||'Not specified',
-      region:draft.region, levels:JSON.parse(JSON.stringify(draft.levels)),
-      construct:classify(draft.levels), date:new Date(), daysSince:0,
-      proms:{}, radio:{}, reop:null, responder:null, ankylosed:false, hoGrade:0,
-      asd:false, asdTp:null, preRom:null, __new:true,
-      sexAtBirth:draft.sexAtBirth||null, genderIdentity:draft.genderIdentity||null,
-      phone:draft.phone||'', email:draft.email||'', address:draft.address||'',
-      referrer:draft.referrer||'', enrolled:draft.enrolled!=='No',
-      trial: draft.trialYes==='Yes'
-        ? {participating:true, name:draft.trialName||'', nct:draft.trialNct||'', arm:draft.trialArm||''}
-        : {participating:false},
-      comorbidities:[...draft.comorbidities],
-      substances:{
-        tobacco:{status:draft.tobaccoStatus||null, packYears:parseFloat(draft.tobaccoPackYears)||null, years:parseFloat(draft.tobaccoYears)||null},
-        alcohol:{status:draft.alcoholStatus||null, years:parseFloat(draft.alcoholYears)||null},
-        cannabis:{status:draft.cannabisStatus||null, years:parseFloat(draft.cannabisYears)||null},
-        other:{status:draft.otherDrugs||null, years:parseFloat(draft.otherDrugsYears)||null},
-      },
-      meds: draft.meds.filter(m=>m.agent||m.cls).map(m=>({agent:m.agent, cls:m.cls, dose:m.dose, unit:m.unit,
-        route:m.route, freq:m.freq, start:m.start||'',
-        months: m.start? Math.max(0, Math.round((Date.now()-new Date(m.start+'-01'))/(30.44*864e5))) : null})),
-      tests:[], visitsExtra:[], aes:[], queries:[], audit:[],
-      external:{linked:false, outsideEvents:[]},
-      kyphosis: draft.kyphosisYN==='Yes', collapsedDisc: draft.collapsedYN==='Yes',
-      access:{payer:draft.payer||'', plannedArthroplasty:true, priorAuth:draft.priorAuth||'',
-        denialReason: draft.priorAuth==='Denied'? draft.denialReason||'' : '', appeal:'None', appealResult:'',
-        daysToDecision:null, outcome: draft.priorAuth==='Denied'? '' : (draft.priorAuth? 'Proceeded as planned' : '')},
-      periop:{setting:draft.setting||'', dischargeHours:null, sameDay:null, ed30:null, readmit30:null, readmit90:null},
-      outsideCare:[],
-      intakeImages: (draft.intakeImages||[]).map(x=>({...x})),
-      contactPrefs: draft.intakeMeta? {textOk:draft.intakeMeta.textOk==='Yes', language:draft.intakeMeta.language||'English'} : null,
-      intake: draft.intakeMeta? {id:draft.intakeId, by:draft.intakeMeta.by, sent:draft.intakeMeta.sent, autoFields:draft.intakeMeta.autoFields} : null,
-    };
-    nc.access.plannedArthroplasty = isMotionCase(nc);
-    logAudit(nc,'Created','record');
-    if(draft.intakeId) intakeQueueRemove(draft.intakeId);
-    ALL_CASES.push(nc); applyScope(); draft=null; clearDraftLocal();
-    openCase(nc.id);
-  }
+  async function doSave(){ await saveDraftAsCase(); }
 
   /* Enter moves to the next field, the way paper forms are filled */
   wrap.addEventListener('keydown', e=>{
@@ -4369,8 +4318,245 @@ function renderNew(){
   });
 
   draw();
+  wrap.prepend(el('div',{class:'banner',style:'margin-bottom:12px;align-items:center'}, el('span',{html:ICON.info}),
+    el('div',{style:'flex:1'}, el('b',{},'Full form. '),'Optional details. Required items are on the core enrollment screen.'),
+    el('button',{class:'btn sm',type:'button',onclick:()=>go('new')},'Back to enrollment')));
   return wrap;
 }
+
+/* ====================== ENROLL (core dataset) ======================
+   One screen built on the GSASG core dataset v0.1. Every section shows a short
+   summary once it is complete and opens for editing on tap; anything still
+   missing is shown as tap controls at the top. Optional items live on the full
+   form ("More detail"). */
+const DX_CATS = ['Radiculopathy','Myelopathy','Discogenic pain','Spondylolisthesis','Stenosis','Adjacent-segment disease','Other'];
+const IO_COMP = ['None','Dural tear','Vascular injury','Neural injury','Wrong level','Other'];
+const LOS_OPTS = [['0','Same day'],['1','1 night'],['2','2 nights'],['3','3 nights'],['4+','4 or more']];
+const PRIOR_SPINE = ['None','Same region','Other region','At an index level'];
+function dxCategory(s){
+  const x=String(s||'');
+  if(!x.trim()) return '';
+  if(/adjacent[- ]segment|\bASD\b/i.test(x)) return 'Adjacent-segment disease';
+  if(/myelopath/i.test(x)) return 'Myelopathy';
+  if(/spondylolisthesis|listhesis/i.test(x)) return 'Spondylolisthesis';
+  if(/radicul|sciatica/i.test(x)) return 'Radiculopathy';
+  if(/stenosis|claudication/i.test(x)) return 'Stenosis';
+  if(/discogenic|degenerative disc|\bDDD\b|axial|disc disease/i.test(x)) return 'Discogenic pain';
+  return 'Other';
+}
+/* keep the comorbidity list and the explicit yes/no answers in step */
+function syncCoreToComorb(d){
+  const set=(name,on)=>{ const i=d.comorbidities.indexOf(name); if(on && i<0) d.comorbidities.push(name); if(!on && i>=0) d.comorbidities.splice(i,1); };
+  if(d.diabetes) set('Diabetes mellitus', d.diabetes!=='No');
+  if(d.osteoporosis) set('Osteoporosis / osteopenia', d.osteoporosis==='Yes');
+}
+const ENROLL_SECTIONS = [
+  {k:'patient', t:'Patient', keys:['name','dob','sexAtBirth','ethnicity','race','heightCm','weightKg','phone','doctorInCharge']},
+  {k:'history', t:'Health history', keys:['tobaccoStatus','diabetes','osteoporosis','priorSpine','wcLit']},
+  {k:'indication', t:'Indication', keys:['dxCat','symptomMonths']},
+  {k:'operation', t:'Operation', keys:['surgeryDate','levels','ioComp','losNights']},
+  {k:'consent', t:'Consent', keys:['consentSigned']},
+];
+let enrollOpen = {};
+
+function renderEnroll(){
+  draft = draft && draft.region ? draft : (loadDraftLocal() || newDraft('Cervical', true));
+  const d = draft;
+  ['diabetes','osteoporosis','priorSpine','wcLit','dxCat','surgeryDate','ioComp','losNights'].forEach(k=>{ if(d[k]==null) d[k]=''; });
+  if(!d.diabetes && d.comorbidities.includes('Diabetes mellitus')) d.diabetes='Yes, no insulin';
+  if(!d.osteoporosis && d.comorbidities.includes('Osteoporosis / osteopenia')) d.osteoporosis='Yes';
+  if(!d.dxCat && d.dx) d.dxCat = dxCategory(d.dx);
+  const wrap = el('div',{class:'ik en2'});
+  const saveLocal = () => { saveDraftLocal(); };
+
+  const label = k => (ENROLL_REQ.find(r=>r.key===k)||{}).label || k;
+  const missKeys = () => new Set(enrollMissing(d).map(x=>x.key.startsWith('dev_')? 'levels' : x.key));
+
+  /* ---- controls ---- */
+  const seg = (k, opts, after) => el('div',{class:'seg'}, opts.map(o=>{ const [v,t]=Array.isArray(o)? o : [o,o];
+    return el('button',{type:'button','aria-pressed':String(String(d[k])===v),onclick:()=>{ d[k]=v; if(after) after(v); syncCoreToComorb(d); saveLocal(); draw(); }}, t); }));
+  const input = (k, o={}) => el('input',{class:'inp',type:o.type||'text',inputmode:o.inputmode||null,value:d[k]??'',placeholder:o.ph||'',
+    oninput:e=>{ d[k]=e.target.value; saveLocal(); paintTop(); }, onchange:()=>draw()});
+  const select = (k, opts) => el('select',{class:'inp',onchange:e=>{ d[k]=e.target.value; saveLocal(); draw(); }},
+    el('option',{value:''},'— select'), opts.map(o=>el('option',{value:o,selected:d[k]===o?'selected':null},o)));
+  const CONTROL = {
+    name: ()=>input('name',{ph:'First Last'}),
+    dob: ()=>input('dob',{type:'date'}),
+    sexAtBirth: ()=>seg('sexAtBirth', SEX_BIRTH),
+    ethnicity: ()=>seg('ethnicity', ETHNICITY),
+    race: ()=>select('race', RACE),
+    heightCm: ()=>input('heightCm',{type:'number',inputmode:'decimal',ph:'cm'}),
+    weightKg: ()=>input('weightKg',{type:'number',inputmode:'decimal',ph:'kg'}),
+    phone: ()=>input('phone',{type:'tel',inputmode:'tel',ph:'(310) 555-0100'}),
+    doctorInCharge: ()=>select('doctorInCharge', scopedSurgeons()),
+    tobaccoStatus: ()=>seg('tobaccoStatus', TOBACCO),
+    diabetes: ()=>seg('diabetes', ['No','Yes, no insulin','Yes, insulin']),
+    osteoporosis: ()=>seg('osteoporosis', ['No','Yes']),
+    priorSpine: ()=>seg('priorSpine', PRIOR_SPINE, v=>{ d.priorSurgeryYN = v==='None'? 'No' : 'Yes'; }),
+    wcLit: ()=>seg('wcLit', ['No','Yes']),
+    dxCat: ()=>el('div',{}, seg('dxCat', DX_CATS), d.dx? el('div',{class:'src'},'From the record: ', el('i',{},'“'+d.dx+'”')) : null),
+    symptomMonths: ()=>input('symptomMonths',{type:'number',inputmode:'numeric',ph:'months'}),
+    surgeryDate: ()=>input('surgeryDate',{type:'date'}),
+    levels: ()=>levelsControl(),
+    ioComp: ()=>seg('ioComp', IO_COMP),
+    losNights: ()=>seg('losNights', LOS_OPTS),
+    consentSigned: ()=>el('div',{}, seg('consentSigned', [['Yes','Signed'],['No','Not yet']]),
+      el('div',{class:'g2',style:'margin-top:12px'},
+        el('div',{}, el('span',{class:'lab'},'Images may be used for research'), seg('consentImaging',['Yes','No'])),
+        el('div',{}, el('span',{class:'lab'},'De-identified data may be shared with device makers'), seg('consentIndustry',['Yes','No'])))),
+  };
+  function levelsControl(){
+    const lv = d.region==='Lumbar'? LUMB : CERV;
+    return el('div',{},
+      el('div',{class:'seg',style:'max-width:320px;margin-bottom:10px'}, ['Cervical','Lumbar'].map(r=>el('button',{type:'button','aria-pressed':String(d.region===r),
+        onclick:()=>{ if(d.region===r) return; d.region=r; d.levels=Object.fromEntries((r==='Cervical'?CERV:LUMB).map(l=>[l,{tx:'none',device:'',udi:''}])); saveLocal(); draw(); }}, r))),
+      el('div',{class:'chips'}, lv.map(l=>el('button',{type:'button',class:'chip','aria-pressed':String(d.levels[l] && d.levels[l].tx!=='none'),
+        onclick:()=>{ const L=d.levels[l]; if(L.tx!=='none'){ L.tx='none'; L.device=''; L.udi=''; } else L.tx='adr'; saveLocal(); draw(); }}, l))),
+      Object.entries(d.levels).filter(([,L])=>L.tx!=='none').map(([l,L])=>el('div',{class:'svrow'}, el('b',{},l),
+        el('select',{class:'inp','aria-label':'Procedure at '+l,onchange:e=>{ L.tx=e.target.value; L.device=''; saveLocal(); draw(); }},
+          TX_ORDER.filter(k=>k!=='none').map(k=>el('option',{value:k,selected:L.tx===k?'selected':null},TX[k].label))),
+        deviceList(L.tx,d.region).length
+          ? el('select',{class:'inp','aria-label':'Device at '+l,onchange:e=>{ L.device=e.target.value; saveLocal(); draw(); }},
+              el('option',{value:''},'Device…'), deviceList(L.tx,d.region).map(([n,mf])=>el('option',{value:n,selected:L.device===n?'selected':null}, mf&&mf!=='—'? `${n} — ${mf}`:n)))
+          : el('span',{class:'hint',style:'margin:0'},'No device'))),
+      el('div',{class:'hint',style:'margin-top:8px'},'UDI barcodes are scanned on the surgeon’s after-surgery screen.'));
+  }
+  /* ---- read-only summary of a value ---- */
+  const show = k => {
+    const v = d[k];
+    if(k==='levels'){ const on=Object.entries(d.levels).filter(([,L])=>L.tx!=='none'); return on.length? `${d.region}: `+on.map(([l,L])=>`${l} ${TX[L.tx].short}${L.device?' ('+L.device+')':''}`).join(', ') : ''; }
+    if(k==='heightCm') return v? `${v} cm` : '';
+    if(k==='weightKg') { const b=bmiFrom(parseFloat(d.heightCm),parseFloat(v)); return v? `${v} kg${b?' · BMI '+b:''}` : ''; }
+    if(k==='dob') { const a=ageFromDob(v); return v? `${v}${a!=null?' ('+a+' years)':''}` : ''; }
+    if(k==='losNights') return (LOS_OPTS.find(o=>o[0]===v)||[,''])[1];
+    if(k==='symptomMonths') return v? `${v} months` : '';
+    if(k==='consentSigned') return v==='Yes'? 'Signed' : '';
+    return v==null? '' : String(v);
+  };
+
+  const top = el('div',{});
+  function paintTop(){
+    top.innerHTML='';
+    const miss = enrollMissing(d);
+    const dups = findDuplicates(d);
+    if(dups.length) top.append(el('div',{class:'banner crit',style:'margin-bottom:12px'}, el('span',{html:ICON.alert}),
+      el('div',{}, el('b',{},'This patient may already be in the registry: '), dups.slice(0,3).map(c=>`${lastFirst(c.name)} (${c.id})`).join(', '))));
+    saveBtn.disabled = !!miss.length;
+    statusLine.textContent = miss.length? `${miss.length} still needed: ${miss.map(x=>x.label).join(', ')}` : 'Everything needed is here.';
+  }
+  const saveBtn = el('button',{class:'btn',type:'button',onclick:async()=>{ await saveDraftAsCase(); }},'Save to registry');
+  const statusLine = el('div',{class:'msg'});
+
+  const body = el('div',{class:'enbody'});
+  function draw(){
+    body.innerHTML='';
+    const miss = missKeys();
+    /* what still needs an answer comes first, so a nearly complete case fits one screen */
+    const order = [...ENROLL_SECTIONS].sort((a,b)=>(b.keys.some(k=>miss.has(k))?1:0)-(a.keys.some(k=>miss.has(k))?1:0));
+    order.forEach(sec=>{
+      const secMiss = sec.keys.filter(k=>miss.has(k));
+      const open = enrollOpen[sec.k] || secMiss.length>0;
+      const card = el('div',{class:'card ensec'+(secMiss.length?' enmiss':'')+(open?' enopen':'')});
+      card.append(el('div',{class:'enhead'},
+        el('h3',{}, sec.t),
+        secMiss.length? el('span',{class:'st crit'}, `${secMiss.length} needed`) : el('span',{class:'st ok'},'Complete'),
+        el('div',{class:'spacer'}),
+        !secMiss.length ? el('button',{class:'btn sec sm',type:'button',onclick:()=>{ enrollOpen[sec.k]=!enrollOpen[sec.k]; draw(); }}, open? 'Done' : 'Change') : null));
+      if(open){
+        sec.keys.forEach(k=>{
+          const isMiss = miss.has(k);
+          card.append(el('div',{class:'f enf'+(isMiss?' enfmiss':'')}, el('span',{class:'lab'}, label(k)), CONTROL[k]()));
+        });
+      } else {
+        card.append(el('dl',{class:'ikrev'}, sec.keys.flatMap(k=>[el('dt',{},label(k)), el('dd',{}, show(k) || '—')])));
+      }
+      body.append(card);
+    });
+    body.append(el('div',{class:'card enopen',style:'display:flex;align-items:center;gap:14px;flex-wrap:wrap'},
+      el('div',{style:'flex:1;min-width:220px'}, el('b',{},'More detail (optional)'),
+        el('div',{class:'hint',style:'margin:2px 0 0'},'Contact details, medications, alcohol and cannabis, coverage, trial participation, implant UDIs.')),
+      el('button',{class:'btn sec',type:'button',onclick:()=>go('newfull')},'Open the full form')));
+    paintTop();
+  }
+  draw();
+  return el('div',{class:'ik'}, intakeEnrollBanner(), top, body,
+    el('div',{class:'ikbar'}, el('div',{class:'in'}, statusLine, saveBtn)));
+}
+
+/* Build a registry case from the draft. Used by both enrollment forms. */
+async function saveDraftAsCase(){
+  let liveId=null;
+  if(LIVE){
+    const {data,error}=await sb.rpc('next_case_id');
+    if(error || !data){ toast('Could not get a case number — '+(error?error.message:'no access')); return null; }
+    liveId=data;
+  }
+  syncCoreToComorb(draft);
+  const i=ALL_CASES.length;
+  const h=parseFloat(draft.heightCm)||null, w=parseFloat(draft.weightKg)||null;
+  const opDate = draft.surgeryDate? new Date(draft.surgeryDate+'T12:00:00') : new Date();
+  const nc = {
+    id: liveId || 'MPSR-'+String(1000+i),
+    name: draft.name || 'Unnamed patient',
+    dob: draft.dob? new Date(draft.dob) : null,
+    sex: draft.sexAtBirth==='Male'?'M':'F',
+    heightCm:h, weightKg:w,
+    ethnicity:draft.ethnicity||null, race:draft.race||null,
+    education:draft.education||null, workType:draft.workType||null,
+    consent:{given:draft.consentSigned==='Yes', version:'MPSR-ICF v1.2', date:new Date(),
+      imaging:draft.consentImaging==='Yes', industryShare:draft.consentIndustry==='Yes', recontactYears:10},
+    mrn: draft.mrn || '•••'+ri(100,999), site:(draft.intakeMeta&&draft.intakeMeta.site&&SITES.includes(draft.intakeMeta.site))? draft.intakeMeta.site : SITES[0], surgeon:draft.doctorInCharge||SURGEONS[0],
+    age: ageFromDob(draft.dob) ?? ri(32,64),
+    smoker: draft.tobaccoStatus==='Current',
+    diabetes: draft.comorbidities.includes('Diabetes mellitus'), diabetesInsulin: draft.diabetes==='Yes, insulin',
+    osteoporosis: draft.comorbidities.includes('Osteoporosis / osteopenia'), tScore:null,
+    workersComp: draft.wcLit==='Yes', litigation:false,
+    preopOpioid: draft.meds.some(m=>m.cls==='Opioid'),
+    symptomMonths: parseInt(draft.symptomMonths)||null,
+    priorSurgery: draft.priorSpine? draft.priorSpine!=='None' : draft.priorSurgeryYN==='Yes', priorSpine: draft.priorSpine||null,
+    dx: draft.dx || draft.dxCat || 'Not specified', dxCat: draft.dxCat || dxCategory(draft.dx) || null,
+    region:draft.region, levels:JSON.parse(JSON.stringify(draft.levels)),
+    construct:classify(draft.levels), date:opDate, daysSince:Math.max(0, Math.round((Date.now()-opDate)/864e5)),
+    proms:{}, radio:{}, reop:null, responder:null, ankylosed:false, hoGrade:0,
+    asd:false, asdTp:null, preRom:null, __new:true,
+    sexAtBirth:draft.sexAtBirth||null, genderIdentity:draft.genderIdentity||null,
+    phone:draft.phone||'', email:draft.email||'', address:draft.address||'',
+    referrer:draft.referrer||'', enrolled:draft.enrolled!=='No',
+    trial: draft.trialYes==='Yes'
+      ? {participating:true, name:draft.trialName||'', nct:draft.trialNct||'', arm:draft.trialArm||''}
+      : {participating:false},
+    comorbidities:[...draft.comorbidities],
+    substances:{
+      tobacco:{status:draft.tobaccoStatus||null, packYears:parseFloat(draft.tobaccoPackYears)||null, years:parseFloat(draft.tobaccoYears)||null},
+      alcohol:{status:draft.alcoholStatus||null, years:parseFloat(draft.alcoholYears)||null},
+      cannabis:{status:draft.cannabisStatus||null, years:parseFloat(draft.cannabisYears)||null},
+      other:{status:draft.otherDrugs||null, years:parseFloat(draft.otherDrugsYears)||null},
+    },
+    meds: draft.meds.filter(m=>m.agent||m.cls).map(m=>({agent:m.agent, cls:m.cls, dose:m.dose, unit:m.unit,
+      route:m.route, freq:m.freq, start:m.start||'',
+      months: m.start? Math.max(0, Math.round((Date.now()-new Date(m.start+'-01'))/(30.44*864e5))) : null})),
+    tests:[], visitsExtra:[], aes:[], queries:[], audit:[],
+    external:{linked:false, outsideEvents:[]},
+    kyphosis: draft.kyphosisYN==='Yes', collapsedDisc: draft.collapsedYN==='Yes',
+    access:{payer:draft.payer||'', plannedArthroplasty:true, priorAuth:draft.priorAuth||'',
+      denialReason: draft.priorAuth==='Denied'? draft.denialReason||'' : '', appeal:'None', appealResult:'',
+      daysToDecision:null, outcome: draft.priorAuth==='Denied'? '' : (draft.priorAuth? 'Proceeded as planned' : '')},
+    periop:{setting:draft.setting||'', dischargeHours:null,
+      sameDay: draft.losNights? draft.losNights==='0' : null, losNights: draft.losNights||null,
+      intraopComplication: draft.ioComp||null, ed30:null, readmit30:null, readmit90:null},
+    outsideCare:[],
+    intakeImages: (draft.intakeImages||[]).map(x=>({...x})),
+    contactPrefs: draft.intakeMeta? {textOk:draft.intakeMeta.textOk==='Yes', language:draft.intakeMeta.language||'English'} : null,
+    intake: draft.intakeMeta? {id:draft.intakeId, by:draft.intakeMeta.by, sent:draft.intakeMeta.sent, autoFields:draft.intakeMeta.autoFields} : null,
+  };
+  nc.access.plannedArthroplasty = isMotionCase(nc);
+  logAudit(nc,'Created','record');
+  if(draft.intakeId) intakeQueueRemove(draft.intakeId);
+  ALL_CASES.push(nc); applyScope(); draft=null; clearDraftLocal(); enrollOpen={};
+  openCase(nc.id);
+  return nc;
+}
+
 
 /* ====================== RADIOGRAPHIC / ROM ====================== */
 let radioCaseId=null, radioTp='2y';
@@ -6897,6 +7083,7 @@ function newIntake(){
     doctorInCharge: scopedSurgeons()[0]||'', region:'', dx:'', symptomMonths:'',
     tobaccoStatus:'', tobaccoPackYears:'', alcoholStatus:'', cannabisStatus:'', comorbidities:[], meds:[],
     priorAuth:'', setting:'', surgery:{date:'', levels:{}},
+    ioComp:'', losNights:'', priorSpine:'', wcLit:'', comorbiditiesNo:[], diabetesInsulin:'',
     timepoint:'Pre-op', studyDate:'', images:[], docs:[], auto:{}};
 }
 function intakeLoad(){ try{ const s=localStorage.getItem(INTAKE_CUR_KEY); const o=s&&JSON.parse(s); return o&&o.id? Object.assign(newIntake(), o) : null; }catch(e){ return null; } }
@@ -7117,6 +7304,29 @@ function ikParseMore(t, out, put){
   const st = [[SETTINGS[0],/\bASC\b|ambulatory surgery|surgery cent(?:er|re)/i],[SETTINGS[1],/hospital outpatient|outpatient (?:surgery|procedure|basis)|same[- ]day discharge|discharged (?:home )?the same day/i],
               [SETTINGS[2],/\binpatient\b|admitted (?:overnight|for)|overnight stay|post-?operative day (?:1|one)/i]];
   for(const [v,re] of st){ if(re.test(t)){ put('setting', v, ikSentence(t,re)); break; } }
+  /* core items the enrollment form needs: complications, length of stay, prior
+     spine surgery, workers' compensation or litigation, explicit "no" for diabetes
+     and osteoporosis */
+  const io = [['None',/no (?:intra-?operative |operative |surgical )?complications|without complications?|uncomplicated|no (?:intraoperative )?adverse events/i],
+              ['Dural tear',/dural tear|durotomy|CSF leak/i],['Vascular injury',/vascular injury|vertebral artery injury|esophageal injury/i],
+              ['Neural injury',/nerve root injury|neural injury|cord injury/i],['Wrong level',/wrong[- ]level/i]];
+  for(const [v,re] of io){ if(re.test(t)){ put('ioComp', v, ikSentence(t,re)); break; } }
+  if((m=t.match(/discharged (?:home )?(?:the )?same day|same[- ]day discharge|discharged (?:home )?from (?:the )?recovery|outpatient (?:surgery|procedure)/i))) put('losNights','0',m[0]);
+  else if((m=t.match(/(?:discharged (?:home )?(?:on )?)?(?:post-?operative day|POD)\s*(\d+)/i))) put('losNights', +m[1]>=4? '4+' : String(+m[1]), m[0]);
+  else if((m=t.match(/(\d+)\s*nights?\s*(?:in (?:the )?hospital|stay|admission)|length of stay\s*[:\-]?\s*(\d+)/i))){ const n=+(m[1]||m[2]); put('losNights', n>=4? '4+' : String(n), m[0]); }
+  else if((m=t.match(/\bovernight (?:stay|admission|observation)|kept overnight/i))) put('losNights','1',m[0]);
+  if((m=t.match(/\bno (?:prior|previous|history of) (?:spine|spinal|neck|back|cervical|lumbar)?\s*(?:spine |spinal )?(?:surgery|surgeries|operations?)|no (?:prior|previous) (?:spine|spinal) (?:surgery|operations?)|never had (?:spine|back|neck) surgery/i))) put('priorSpine','None',m[0]);
+  else if((m=t.match(/\b(?:prior|previous|history of|s\/p|status post)\s+(cervical|lumbar|thoracic)?\s*(?:spine |spinal )?(?:surgery|fusion|ACDF|laminectomy|discectomy|microdiscectomy|decompression)/i))){
+    const r = m[1]? (m[1].toLowerCase()==='cervical'?'Cervical':m[1].toLowerCase()==='lumbar'?'Lumbar':'Thoracic') : null;
+    const reg = out.region && out.region.v;
+    if(r && reg) put('priorSpine', r===reg? 'Same region' : 'Other region', m[0]);
+  }
+  if((m=t.match(/\b(?:not (?:a )?|no |non-?)workers'? ?comp(?:ensation)?|no (?:pending |active )?(?:litigation|lawsuit|legal (?:claim|case))/i))) put('wcLit','No',m[0]);
+  else if((m=t.match(/\bworkers'? ?comp(?:ensation)?\b|\blitigation\b|\blawsuit\b|personal injury claim/i))) put('wcLit','Yes',ikSentence(t,/workers'? ?comp|litigation|lawsuit|personal injury claim/i));
+  const negCond = [];
+  t.split(/[.;\n]+/).forEach(sent=>COND_RE.forEach(([name,re])=>{ const x=sent.match(re); if(x && ikNegated(sent,x.index) && !negCond.includes(name)) negCond.push(name); }));
+  if(negCond.length) put('comorbiditiesNo', negCond, ikSentence(t,/\b(?:no|denies|denied|negative for|without)\b/i));
+  if(/\binsulin\b/i.test(t) && !/\b(?:no|not on|denies)\s+insulin/i.test(t)) put('diabetesInsulin','Yes', ikSentence(t,/insulin/i));
 }
 
 /* Records from other systems, turned into labelled lines the reader already understands. */
@@ -7211,7 +7421,7 @@ function ikDictate(onText, onEnd){
   try{ r.start(); }catch(e){ return null; }
   return r;
 }
-const IK_SAMPLE_DICT = `Operative note dictation. Patient Daniel Brennan, born July 22nd 1971. Date of surgery December 9th 2026. Procedure performed: C5-C6 total disc replacement with Mobi-C, and C6-C7 anterior cervical discectomy and fusion with cage and plate. No complications. Estimated blood loss 30 milliliters. Discharged home the same day. Former smoker, 10 pack-years, quit in 2015. Drinks alcohol socially on weekends. No cannabis. History of hypertension and sleep apnea, denies diabetes. Medications gabapentin, naproxen and atorvastatin. Prior authorization approved.`;
+const IK_SAMPLE_DICT = `Operative note dictation. Patient Daniel Brennan, born July 22nd 1971. Date of surgery December 9th 2026. Procedure performed: C5-C6 total disc replacement with Mobi-C, and C6-C7 anterior cervical discectomy and fusion with cage and plate. No complications. Estimated blood loss 30 milliliters. Discharged home the same day. Former smoker, 10 pack-years, quit in 2015. Drinks alcohol socially on weekends. No cannabis. History of hypertension and sleep apnea, denies diabetes, no osteoporosis. No prior spine surgery. Not a workers' compensation case. Medications gabapentin, naproxen and atorvastatin. Prior authorization approved.`;
 const IK_SAMPLE_FHIR = JSON.stringify({resourceType:'Bundle', type:'collection', entry:[
   {resource:{resourceType:'Patient', identifier:[{type:{coding:[{code:'MR'}]}, value:'NSG-311902'}],
     name:[{family:'Okonkwo', given:['Ada']}], gender:'female', birthDate:'1968-04-09',
@@ -7537,7 +7747,9 @@ function renderIntake(){
           : el('span',{class:'hint',style:'margin:0'},'No device')));
     });
     box.append(el('label',{class:'f',style:'max-width:320px;margin-top:14px'}, el('span',{},'Date of surgery'),
-      el('input',{class:'inp',type:'date',value:S.date||'',oninput:e=>{ S.date=e.target.value; intakeSave(); }})));
+      el('input',{class:'inp',type:'date',value:S.date||'',oninput:e=>{ S.date=e.target.value; intakeSave(); }})),
+      seg('Intra-operative complications','ioComp',IO_COMP),
+      seg('Length of stay','losNights',LOS_OPTS));
     return box;
   }
   /* health history: all taps */
@@ -7553,6 +7765,7 @@ function renderIntake(){
       ['Former','Current'].includes(intake.tobaccoStatus) ? el('div',{style:'max-width:240px'}, field('Pack-years','tobaccoPackYears',{type:'number',inputmode:'decimal'})) : null,
       seg('Alcohol','alcoholStatus',ALCOHOL),
       seg('Cannabis','cannabisStatus',CANNABIS),
+      seg('Prior spine surgery','priorSpine',PRIOR_SPINE),
       el('div',{class:'f'+(intake.auto.comorbidities?' auto':''),style:'margin-bottom:16px'}, el('span',{class:'lab'},'Conditions'),
         el('div',{class:'chips'}, COMORBIDITIES.map(c=>el('button',{type:'button',class:'chip','aria-pressed':String(intake.comorbidities.includes(c)),
           onclick:e=>{ toggle(intake.comorbidities,c); delete intake.auto.comorbidities; e.currentTarget.setAttribute('aria-pressed',String(intake.comorbidities.includes(c))); intakeSave(); }}, c))),
@@ -7633,6 +7846,7 @@ function renderIntake(){
         el('div',{class:'g2'},
           field('Symptom duration (months)','symptomMonths',{type:'number',inputmode:'numeric'}),
           field('Referring physician','referrer')),
+        seg("Workers' compensation or litigation",'wcLit',['No','Yes']),
         seg('Prior authorization','priorAuth',PA_RESULTS),
         seg('Setting of care','setting',SETTINGS)),
       surgeryCard(),
@@ -7820,14 +8034,20 @@ function intakeStartEnroll(id){
   ['name','dob','sexAtBirth','phone','email','address','heightCm','weightKg','ethnicity','race','payer','referrer','dx','symptomMonths']
     .forEach(k=>{ if(it[k]) d[k]=String(it[k]); });
   if(it.doctorInCharge) d.doctorInCharge = it.doctorInCharge;
-  ['tobaccoStatus','tobaccoPackYears','alcoholStatus','cannabisStatus','priorAuth','setting'].forEach(k=>{ if(it[k]) d[k]=String(it[k]); });
+  ['tobaccoStatus','tobaccoPackYears','alcoholStatus','cannabisStatus','priorAuth','setting','ioComp','losNights','priorSpine','wcLit'].forEach(k=>{ if(it[k]) d[k]=String(it[k]); });
+  if(d.priorSpine) d.priorSurgeryYN = d.priorSpine==='None'? 'No' : 'Yes';
+  const has = n => (it.comorbidities||[]).includes(n), no = n => (it.comorbiditiesNo||[]).includes(n);
+  d.diabetes = has('Diabetes mellitus')? (it.diabetesInsulin==='Yes'? 'Yes, insulin' : 'Yes, no insulin') : no('Diabetes mellitus')? 'No' : '';
+  d.osteoporosis = has('Osteoporosis / osteopenia')? 'Yes' : no('Osteoporosis / osteopenia')? 'No' : '';
+  d.dxCat = dxCategory(it.dx);
   if((it.comorbidities||[]).length) d.comorbidities = [...it.comorbidities];
   if((it.meds||[]).length) d.meds = it.meds.map(a=>{ const r=DRUGS.find(x=>x[0]===a); return {agent:a, cls:r?r[1]:'', dose:'', unit:'', route:'', freq:'', start:''}; });
   if(it.surgery){ Object.entries(it.surgery.levels||{}).forEach(([l,L])=>{ if(d.levels[l]) d.levels[l]={tx:L.tx, device:L.device||'', udi:''}; }); if(it.surgery.date) d.surgeryDate=it.surgery.date; }
+  d.consentSigned = '';
   d.mrn = it.mrn||''; d.intakeId = it.id; d.intakeImages = it.images||[];
   d.intakeMeta = {textOk:it.textOk, language:it.language, by:it.by, sent:it.sent||it.created, site:it.site, autoFields:it.autoFields||[]};
   draft = d; go('new');
-  toast('Loaded from intake — '+(it.name||'patient'));
+  toast('Filled from Add patient — '+(it.name||'patient'));
 }
 function intakeEnrollBanner(){
   const q = intakeVisibleQueue().filter(x=>!(draft && draft.intakeId===x.id));
@@ -7835,8 +8055,8 @@ function intakeEnrollBanner(){
   if(!q.length && !cur) return null;
   return el('div',{},
     cur ? el('div',{class:'banner',style:'margin-bottom:10px'}, el('span',{html:ICON.check}),
-      el('div',{}, el('b',{},'Started from iPad intake. '),
-        `Patient details are filled in${(cur.intakeImages||[]).length? ' and '+cur.intakeImages.length+' image'+(cur.intakeImages.length===1?' is':'s are')+' attached' : ''}. Add the operative record and anything still marked missing.`)) : null,
+      el('div',{}, el('b',{},'Filled from Add patient. '),
+        `${(cur.intakeImages||[]).length? cur.intakeImages.length+' image'+(cur.intakeImages.length===1?' is':'s are')+' attached. ' : ''}Check the summary and fill anything still needed.`)) : null,
     q.length ? el('div',{class:'banner',style:'margin-bottom:12px;flex-wrap:wrap'}, el('span',{html:ICON.list}),
       el('div',{style:'flex:1;min-width:220px'}, el('b',{}, `${q.length} patient${q.length===1?'':'s'} from intake waiting for an operative record. `),
         el('div',{style:'margin-top:6px'}, q.slice(0,5).map(it=>el('button',{class:'btn sec sm',type:'button',style:'margin:4px 6px 0 0',
@@ -7852,7 +8072,8 @@ const SCREENS = {
   cases: {title:'Patients', crumb:'Everyone enrolled in the registry', icon:'list', nav:'Patients', render:renderCases},
   case:  {title:'Patient record', crumb:'Choose a section, then the detail you need', icon:'list', hidden:true, render:renderCase},
   intake:{title:'Add patient', crumb:'From a photo, an EHR file, your voice or pasted text', icon:'tablet', nav:'Add patient', render:renderIntake},
-  new:   {title:'Enroll case', crumb:'Operative record and construct builder', icon:'plus', nav:'Enroll case', render:renderNew},
+  new:   {title:'Enroll', crumb:'Core dataset: check the summary, fill what is missing, save', icon:'plus', nav:'Enroll', render:renderEnroll},
+  newfull:{title:'Enrollment — full form', crumb:'Optional details', icon:'plus', hidden:true, render:renderNew},
   risk:  {title:'Risk calculator', crumb:'Point-of-care prediction from the registry cohort', icon:'dash', nav:'Risk calculator', render:renderRisk, extra:true},
   radio: {title:'Radiographic', crumb:'Segmental motion, ossification, adjacent levels', icon:'xray', nav:'Radiographic', render:renderRadio, iniOnly:true},
   proms: {title:'Follow-up', crumb:'Who needs questionnaires, and when', icon:'survey', nav:'Follow-up', render:renderProms, iniOnly:true},
@@ -7894,7 +8115,7 @@ function buildNav(){
       const s=SCREENS[k];
       if(s.iniOnly && !isINI()) return;
       const label = k==='cases' && !isINI()? 'My patients' : s.nav;
-      box.append(el('button',{class:'navitem',type:'button','aria-current':String(current===k || (k==='cases' && (current==='case'||current==='new'))),
+      box.append(el('button',{class:'navitem',type:'button','aria-current':String(current===k || (k==='cases' && (current==='case'||current==='new'||current==='newfull'))),
         onclick:()=>go(k),
         html:ICON[s.icon]+`<span>${esc(label)}</span>`
           +(k==='proms'&&q?`<span class="pill">${q}</span>`:'')
