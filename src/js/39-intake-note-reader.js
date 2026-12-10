@@ -417,16 +417,37 @@ function ikReadText(file){
 }
 /* Dictation with the browser's own speech recognition (Safari on iPad, Chrome). */
 let ikRec = null;
+/* Dictation with the browser's own speech recognition (Chrome, Edge, Safari).
+   Android Chrome stops after each pause and repeats words in continuous mode, so
+   there each phrase is its own short session, restarted until the person taps Stop.
+   Returns a controller with stop(), or null where the browser has no recognition
+   (Samsung Internet, Firefox). */
 function ikDictate(onText, onEnd){
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if(!SR) return null;
-  const r = new SR(); r.lang='en-US'; r.continuous=true; r.interimResults=true;
-  let final='';
-  r.onresult = e => { let interim=''; for(let i=e.resultIndex;i<e.results.length;i++){ const x=e.results[i]; if(x.isFinal) final+=x[0].transcript+' '; else interim+=x[0].transcript; } onText(final, interim); };
-  r.onerror = e => onEnd(e.error||'error', final);
-  r.onend = () => onEnd(null, final);
-  try{ r.start(); }catch(e){ return null; }
-  return r;
+  const android = /Android/i.test(navigator.userAgent||'');
+  let final='', wanted=true, cur=null, fatal=null, starts=0;
+  const ctl = { stop(){ wanted=false; try{ cur && cur.stop(); }catch(e){} } };
+  const start = () => {
+    const r = new SR(); cur=r; starts++;
+    r.lang='en-US'; r.interimResults=true; r.continuous=!android; r.maxAlternatives=1;
+    let session='';
+    r.onresult = e => {
+      /* read the whole session each time, so nothing is counted twice */
+      let interim=''; session='';
+      for(let i=0;i<e.results.length;i++){ const x=e.results[i]; if(x.isFinal) session+=x[0].transcript.trim()+' '; else interim+=x[0].transcript; }
+      onText(final+session, interim);
+    };
+    r.onerror = e => { if(e.error!=='no-speech' && e.error!=='aborted'){ fatal=e.error; wanted=false; } };
+    r.onend = () => {
+      final += session;
+      if(wanted && starts<400){ try{ start(); return; }catch(e){ fatal=fatal||'restart'; } }
+      onEnd(fatal, final);
+    };
+    r.start();
+  };
+  try{ start(); }catch(e){ return null; }
+  return ctl;
 }
 const IK_SAMPLE_DICT = `Operative note dictation. Patient Daniel Brennan, born July 22nd 1971. Date of surgery December 9th 2026. Procedure performed: C5-C6 total disc replacement with Cervical disc A1, and C6-C7 anterior cervical discectomy and fusion with cage and plate. No complications. Estimated blood loss 30 milliliters. Discharged home the same day. Former smoker, 10 pack-years, quit in 2015. Drinks alcohol socially on weekends. No cannabis. History of hypertension and sleep apnea, denies diabetes, no osteoporosis. No prior spine surgery. Not a workers' compensation case. Medications gabapentin, naproxen and atorvastatin. Prior authorization approved.`;
 const IK_SAMPLE_FHIR = JSON.stringify({resourceType:'Bundle', type:'collection', entry:[

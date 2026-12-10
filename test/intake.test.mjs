@@ -176,10 +176,16 @@ ok(after[1]==='Daniel James Brennan' && after[2]==='TYPED-123', 'what the referr
 ok(after[3]===0 && after[4]==='', 'what only the dictation filled (operation, smoking) is cleared', JSON.stringify(after));
 // the photo button asks for the camera, upload does not
 let pick=null; w.HTMLInputElement.prototype.click=function(){ pick={accept:this.accept, capture:this.getAttribute('capture')}; };
-[...d.querySelectorAll('#content .cap button, #content .cap [role=button], #content .cap > *')].find(x=>x.textContent.includes('Take a photo')).click();
-ok(pick && pick.capture==='environment' && pick.accept==='image/*', 'Take a photo opens the camera', JSON.stringify(pick));
-[...d.querySelectorAll('#content .cap > *')].find(x=>x.textContent.includes('Upload a file')).click();
-ok(pick && !pick.capture && /\.pdf/.test(pick.accept), 'Upload a file opens files and the gallery');
+/* jsdom has no camera, so Take photos falls back to the phone's camera app */
+[...d.querySelectorAll('#content .cap > *')].find(x=>x.textContent.includes('Take photos')).click();
+await new Promise(r=>setTimeout(r,50));
+ok(pick && pick.capture==='environment' && pick.accept==='image/*', 'Take photos falls back to the camera app where the page cannot open the camera', JSON.stringify(pick));
+[...d.querySelectorAll('#content .cap > *')].find(x=>x.textContent.includes('Upload files')).click();
+ok(pick && !pick.capture && /\.pdf/.test(pick.accept), 'Upload files opens files and the gallery');
+/* no speech recognition (Samsung Internet): the box opens for the keyboard microphone */
+delete w.webkitSpeechRecognition; delete w.SpeechRecognition;
+[...d.querySelectorAll('#content .cap > *')].find(x=>x.textContent.includes('Dictate')).click();
+ok(d.querySelector('details.capbox').open && /keyboard/.test(d.querySelector('#content').textContent), 'without speech recognition, dictation points to the keyboard microphone');
 if(errors.length){ console.log('--- errors ---'); errors.forEach(e=>console.log(e)); fails++; }
 console.log(fails? `\n${fails} FAILED` : '\nINTAKE CHECKS PASS');
 process.exit(fails?1:0);
