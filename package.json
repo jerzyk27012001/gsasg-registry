@@ -15,7 +15,8 @@
     "test:import": "node test/import.test.mjs",
     "test:epro": "node test/epro.test.mjs",
     "test:viewer": "node test/viewer.test.mjs",
-    "test:sponsor": "node test/sponsor.test.mjs"
+    "test:sponsor": "node test/sponsor.test.mjs",
+    "test:outcomes": "node test/outcomes.test.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.2.17",

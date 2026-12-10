@@ -12,8 +12,8 @@ const items=()=>[...d.querySelectorAll('#navlist .navitem')].map(b=>b.textConten
 const as=pred=>{ w.eval(`currentUser = ACCOUNTS.find(${pred}); applyScope(); paintWho(); go(homeScreen());`); return items(); };
 
 const site = as(`a=>a.id==='site1'`);
-ok(site.length<=3, 'site surgeon sees at most three menu items', site.join(' | '));
-ok(JSON.stringify(site)===JSON.stringify(['Add patient','After surgery','My patients']), 'and they are Add patient, After surgery and My patients');
+ok(site.length<=4, 'site surgeon sees at most four menu items', site.join(' | '));
+ok(JSON.stringify(site)===JSON.stringify(['Add patient','After surgery','My patients','My outcomes']), 'and they are Add patient, After surgery, My patients and My outcomes');
 ok(d.querySelector('#scTitle').textContent==='My patients', 'site surgeon lands on My patients');
 for(const k of ['dash','proms','radio','quality','sites','users','reports']){
   w.go(k); if(w.eval('current')!=='cases'){ ok(false, `${k} is closed to site accounts`, w.eval('current')); }
