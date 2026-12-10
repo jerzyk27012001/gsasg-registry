@@ -13,7 +13,8 @@
     "test:enroll": "node test/enroll.test.mjs",
     "test:surgery": "node test/surgery.test.mjs",
     "test:import": "node test/import.test.mjs",
-    "test:epro": "node test/epro.test.mjs"
+    "test:epro": "node test/epro.test.mjs",
+    "test:viewer": "node test/viewer.test.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.2.17",
