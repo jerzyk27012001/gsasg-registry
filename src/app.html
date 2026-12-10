@@ -1650,6 +1650,19 @@ function makeCase(i){
     Object.keys(rec.proms).forEach(k=>{ if(k==='pre') return;
       const v=rec.proms[k]; v.primary = Math.round(pre - (pre - v.primary)*0.74); });
   }
+  /* Real registries lose patients over time, and a patient who stops answering
+     usually stays lost. About one in four patients here drops out for good after
+     6 months to 3 years, and the rest miss some questionnaires, giving roughly
+     two thirds captured at 1 year and under 60% at 2 years. Chosen by a fixed
+     hash of the case number, so the rest of the synthetic cohort is unchanged. */
+  { const hh = n => ((i*7919 + n*104729 + 17)*2654435761>>>0)%100;
+    const dropAfter = hh(1)<26? ['6m','1y','2y','3y'][hh(2)%4] : null;
+    const miss = {'6w':14,'3m':16,'6m':18,'1y':20,'2y':22,'3y':24,'5y':26,'7y':28,'10y':30};
+    let dropped=false;
+    TIMEPOINTS.forEach((t,ti)=>{ if(t.k==='pre') return;
+      if(dropped || hh(10+ti)<miss[t.k]){ delete rec.proms[t.k]; }
+      if(t.k===dropAfter) dropped=true; });
+    rec.lostAfter = dropAfter; }
   /* About one in ten patients with a BMI of 27 or more is on a GLP-1 drug.
      Chosen by a fixed hash of the case number rather than the random stream,
      so adding it changes nothing else in the synthetic cohort. */
