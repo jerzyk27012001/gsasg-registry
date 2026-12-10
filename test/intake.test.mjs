@@ -53,7 +53,7 @@ ok(p2.phone.v==='213.555.0199', 'labelled cell, not the fax', p2.phone.v);
 // ---- screens ----
 w.go('intake');
 ok(d.querySelector('#scTitle').textContent==='Add patient', 'screen opens');
-ok(d.querySelectorAll('.capt').length===4 && !!d.querySelector('.ik textarea'), 'capture: photo, file, dictate, paste');
+ok(d.querySelectorAll('.capt').length===5 && !!d.querySelector('.ik textarea'), 'capture: take photos, choose photos, upload files, dictate, paste');
 click(btn('Try a sample referral'));
 ok(/Filled 1[0-9] fields/.test(d.querySelector('#content .banner').textContent), 'sample fills fields', d.querySelector('#content .banner').textContent.slice(0,40));
 click(btn('Check details'));
@@ -175,7 +175,7 @@ ok(after[0].length===1 && after[0][0]==='Sample referral', 'the dictation is gon
 ok(after[1]==='Daniel James Brennan' && after[2]==='TYPED-123', 'what the referral filled and what a person typed both stay');
 ok(after[3]===0 && after[4]==='', 'what only the dictation filled (operation, smoking) is cleared', JSON.stringify(after));
 // the photo button asks for the camera, upload does not
-let pick=null; w.HTMLInputElement.prototype.click=function(){ pick={accept:this.accept, capture:this.getAttribute('capture')}; };
+let pick=null; w.HTMLInputElement.prototype.click=function(){ pick={accept:this.accept, capture:this.getAttribute('capture'), multiple:this.multiple}; };
 /* jsdom has no camera, so Take photos falls back to the phone's camera app */
 [...d.querySelectorAll('#content .cap > *')].find(x=>x.textContent.includes('Take photos')).click();
 await new Promise(r=>setTimeout(r,50));
