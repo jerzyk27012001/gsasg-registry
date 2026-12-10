@@ -162,6 +162,24 @@ ok(ev('draft.priorAuth')==='Approved' && ev('draft.setting')==='Hospital outpati
 const left = ev('enrollMissing(draft).map(x=>x.label)');
 console.log('     still to fill on Enroll case:', left.join(', '));
 
+// a source added by mistake can be removed, and only what it filled in goes with it
+w.eval("localStorage.clear(); intake=newIntake(); intakeStep=0; intakeSent=null; intakeDocText=''; intakeReadText=''; intakeFillMsg=null; go('intake')");
+const btnT = t => [...d.querySelectorAll('#content button')].find(b=>b.textContent.includes(t));
+btnT('Try a sample referral').click(); btnT('Try a sample dictation').click();
+w.eval("intake.mrn='TYPED-123'; delete intake.auto.mrn; intakeSave()");
+const xs = () => [...d.querySelectorAll('.srcx')];
+ok(xs().length===2, 'each source has a remove button');
+xs()[1].click(); xs()[1].click();
+const after = JSON.parse(w.eval("JSON.stringify([intake.docs.map(d=>d.name), intake.name, intake.mrn, Object.keys(intake.surgery.levels).length, intake.tobaccoStatus])"));
+ok(after[0].length===1 && after[0][0]==='Sample referral', 'the dictation is gone from the sources', JSON.stringify(after[0]));
+ok(after[1]==='Daniel James Brennan' && after[2]==='TYPED-123', 'what the referral filled and what a person typed both stay');
+ok(after[3]===0 && after[4]==='', 'what only the dictation filled (operation, smoking) is cleared', JSON.stringify(after));
+// the photo button asks for the camera, upload does not
+let pick=null; w.HTMLInputElement.prototype.click=function(){ pick={accept:this.accept, capture:this.getAttribute('capture')}; };
+[...d.querySelectorAll('#content .cap button, #content .cap [role=button], #content .cap > *')].find(x=>x.textContent.includes('Take a photo')).click();
+ok(pick && pick.capture==='environment' && pick.accept==='image/*', 'Take a photo opens the camera', JSON.stringify(pick));
+[...d.querySelectorAll('#content .cap > *')].find(x=>x.textContent.includes('Upload a file')).click();
+ok(pick && !pick.capture && /\.pdf/.test(pick.accept), 'Upload a file opens files and the gallery');
 if(errors.length){ console.log('--- errors ---'); errors.forEach(e=>console.log(e)); fails++; }
 console.log(fails? `\n${fails} FAILED` : '\nINTAKE CHECKS PASS');
 process.exit(fails?1:0);

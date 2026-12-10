@@ -12,6 +12,9 @@
 @keyframes recpulse{50%{opacity:.35}}
 @media (prefers-reduced-motion:reduce){.capt.rec svg{animation:none}}
 .capsrc{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 4px;font-size:14px}
+.capsrc .srcchip{display:inline-flex;align-items:center;gap:6px;padding-right:4px}
+.capsrc .srcx{border:0;background:transparent;color:inherit;opacity:.75;font-size:13px;line-height:1;padding:6px 8px;border-radius:999px;cursor:pointer;min-width:28px;min-height:28px}
+.capsrc .srcx:hover{opacity:1;background:rgba(0,0,0,.08)}
 .capbox{margin-top:16px}
 .capbox summary{cursor:pointer;font-size:15px;padding:2px 0 10px}
 .capdemo{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 4px}

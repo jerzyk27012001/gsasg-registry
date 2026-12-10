@@ -5,8 +5,10 @@ function renderIntake(){
   const STEPS = [['Step 1','Capture'],['Step 2','Check'],['Step 3','Films'],['Step 4','Send']];
 
   const goStep = i => { intakeStep=Math.max(0,Math.min(3,i)); draw(); try{ window.scrollTo({top:0,behavior:'instant'}); }catch(e){} };
-  const pickFile = (accept, multiple, cb) => {
+  /* capture="environment" opens the back camera straight away on a phone or iPad */
+  const pickFile = (accept, multiple, cb, camera) => {
     const inp=el('input',{type:'file',accept,style:'display:none'}); if(multiple) inp.multiple=true;
+    if(camera) inp.setAttribute('capture','environment');
     inp.addEventListener('change',()=>{ const fs=[...(inp.files||[])]; inp.remove(); if(fs.length) cb(fs); });
     document.body.append(inp); inp.click();
   };
@@ -100,7 +102,7 @@ function renderIntake(){
       if(other) intakeFillMsg.newPatient = other;
       intakeDocText = (intakeDocText.trim()? intakeDocText.trim()+'\n\n' : '') + `— ${srcName} —\n` + txt.trim();
       ta.value = intakeDocText; intakeReadText = intakeDocText;
-      intake.docs.push({name:srcName, at:new Date().toISOString(), fields:Object.keys(found).length});
+      intake.docs.push({name:srcName, at:new Date().toISOString(), fields:Object.keys(found).length, text:String(txt).slice(0,30000)});
       intakeSave(); showResult(); paintSources(); paintBar();
     };
     const readFile = async (file) => {
@@ -150,22 +152,42 @@ function renderIntake(){
       sources.innerHTML='';
       if(!intake.docs.length) return;
       sources.append(el('div',{class:'capsrc'}, el('b',{},'Read so far: '),
-        intake.docs.map(d=>el('span',{class:'chip on',style:'cursor:default'}, d.name))));
+        intake.docs.map((d,i)=>el('span',{class:'chip on srcchip',style:'cursor:default'}, d.name,
+          el('button',{type:'button',class:'srcx','aria-label':'Remove '+d.name, title:'Remove this source',
+            onclick:e=>ikTwoTap(e.currentTarget,()=>removeSource(i),'Remove?')}, '✕')))));
+    }
+    /* Remove a source added by mistake: clear what the readers filled in, keep
+       anything a person typed or changed, then read the remaining sources again. */
+    function removeSource(i){
+      const gone = intake.docs[i]; if(!gone) return;
+      const keep = intake.docs.filter((_,j)=>j!==i);
+      const blank = newIntake();
+      const auto = Object.keys(intake.auto||{});
+      auto.forEach(k=>{ intake[k] = JSON.parse(JSON.stringify(blank[k] ?? (Array.isArray(intake[k])? [] : ''))); });
+      if(auto.includes('surgery')) intake.surgery = {date:'', levels:{}};
+      intake.auto = {}; intake.docs = [];
+      let text = '';
+      keep.forEach(d=>{
+        if(d.text){ ikApply(ikParse(d.text)); text += (text? '\n\n' : '') + `— ${d.name} —\n` + d.text.trim(); }
+        intake.docs.push(d);
+      });
+      intakeDocText = text; intakeReadText = text; ta.value = text;
+      intakeFillMsg = null; intakeSave(); showResult(); paintSources(); paintBar();
+      toast(`Removed ${gone.name}. What it filled in was cleared`);
     }
     paintSources();
 
-    return el('div',{},
-      el('div',{class:'cap'},
-        capTile('<rect x="3" y="6" width="18" height="14" rx="2.5"/><path d="M8.5 6l1.4-2.2h4.2L15.5 6"/><circle cx="12" cy="13" r="3.6"/>',
-          'Photo of a note','Referral, clinic note, op note or intake sheet', ()=>pickFile('image/*', true, readFiles)),
-        capTile('<path d="M12 15V4M7.5 8.5L12 4l4.5 4.5"/><path d="M4 15v3.5A1.5 1.5 0 005.5 20h13a1.5 1.5 0 001.5-1.5V15"/>',
-          'Upload a record','PDF, C-CDA (.xml), FHIR (.json), CSV or text — from any EHR', ()=>pickFile('.pdf,.xml,.json,.csv,.txt,.cda,.ccd,.ccda,image/*,application/pdf,text/*,application/json,application/xml', true, readFiles)),
-        capTile(recording? '<rect x="7" y="7" width="10" height="10" rx="2"/>' : '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21"/>',
-          recording? 'Stop and read' : 'Dictate', recording? 'Listening… say the details, then tap to finish' : 'Say the details, or read the op note aloud', toggleDictation, {cls: recording? ' rec':''}),
-        capTile('<rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4.5h6v2.5H9z"/><path d="M9 11h6M9 14.5h4"/>',
-          'Paste text','From DrChrono, an email or a message', ()=>{ ta.scrollIntoView({behavior:'smooth',block:'center'}); setTimeout(()=>ta.focus(),300); })),
-      prog, status, result, sources,
-      el('details',{class:'card capbox',open: recording? 'open' : null},
+    /* Paste: read the clipboard in one tap where the browser allows it; otherwise
+       open the text box with the cursor in it, ready for a long-press Paste */
+    const pasteText = async () => {
+      let clip = '';
+      try{ if(navigator.clipboard && navigator.clipboard.readText) clip = await navigator.clipboard.readText(); }catch(e){}
+      if(clip && clip.trim().length>=20){ runText(clip,'Pasted text'); toast('Read the copied text'); return; }
+      box.open = true;
+      ta.scrollIntoView({behavior:'smooth',block:'center'}); setTimeout(()=>ta.focus(),300);
+      toast(clip && clip.trim()? 'The copied text is very short. Paste the whole note into the box' : 'Long-press in the box, choose Paste, then tap Fill fields');
+    };
+    const box = el('details',{class:'card capbox',open: recording? 'open' : null},
         el('summary',{}, el('b',{},'Text read so far'), el('span',{class:'hint',style:'margin:0 0 0 8px'},'open to paste, edit or read again')),
         ta,
         el('div',{class:'row',style:'margin-top:12px'},
@@ -174,7 +196,19 @@ function renderIntake(){
             const fresh = intakeReadText && intakeDocText.startsWith(intakeReadText);
             const txt = fresh? intakeDocText.slice(intakeReadText.length) : intakeDocText;
             if(!txt.trim()){ toast('Nothing new to read'); return; }
-            intakeDocText = fresh? intakeReadText : ''; runText(txt,'Pasted text'); }},'Fill fields from this text'))),
+            intakeDocText = fresh? intakeReadText : ''; runText(txt,'Pasted text'); }},'Fill fields from this text')));
+    const tiles = [
+        capTile('<rect x="3" y="6" width="18" height="14" rx="2.5"/><path d="M8.5 6l1.4-2.2h4.2L15.5 6"/><circle cx="12" cy="13" r="3.6"/>',
+          'Take a photo','Opens the camera: point it at a referral, clinic note, op note or intake sheet', ()=>pickFile('image/*', false, readFiles, true)),
+        capTile('<path d="M12 15V4M7.5 8.5L12 4l4.5 4.5"/><path d="M4 15v3.5A1.5 1.5 0 005.5 20h13a1.5 1.5 0 001.5-1.5V15"/>',
+          'Upload a file','PDF, photos from the gallery, or a C-CDA, FHIR, CSV or text export from any EHR', ()=>pickFile('.pdf,.xml,.json,.csv,.txt,.cda,.ccd,.ccda,image/*,application/pdf,text/*,application/json,application/xml', true, readFiles)),
+        capTile(recording? '<rect x="7" y="7" width="10" height="10" rx="2"/>' : '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21"/>',
+          recording? 'Stop and read' : 'Dictate', recording? 'Listening… say the details, then tap to finish' : 'Say the details, or read the op note aloud', toggleDictation, {cls: recording? ' rec':''}),
+        capTile('<rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4.5h6v2.5H9z"/><path d="M9 11h6M9 14.5h4"/>',
+          'Paste text','Copy a note in DrChrono, an email or a message, then tap here', pasteText)];
+    return el('div',{},
+      el('div',{class:'cap'}, ...tiles),
+      prog, status, result, sources, box,
       el('div',{class:'hint',style:'margin:10px 0 4px;font-size:13.5px'},'Many patients at once? ', el('a',{href:'#',onclick:e=>{e.preventDefault();go('import');}},'Import an EHR export (CSV)')),
       el('div',{class:'capdemo'}, el('span',{class:'hint',style:'margin:0'},'Demo, synthetic records:'),
         el('button',{class:'btn sec sm',type:'button',onclick:()=>runText(IK_SAMPLE,'Sample referral')},'Try a sample referral'),
