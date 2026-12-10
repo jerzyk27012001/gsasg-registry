@@ -27,7 +27,7 @@ No framework and no server are needed to work on it: edit a file in `src/`, run 
 | `supabase/schema.sql` | Database tables, access rules and audit trail. Paste into Supabase → SQL Editor and run |
 | `test/` | Tests: jsdom tests per feature, database access rules on a real Postgres (PGlite), and an end-to-end browser run |
 
-`index.html` and `dist/` are generated: edit `src/` instead.
+`index.html`, `demo.html` and `dist/` are generated: edit `src/` instead. On GitHub Pages, `index.html` is the live registry (sign-in) and `demo.html` the clickable demo with synthetic data.
 
 ### One shared scope
 

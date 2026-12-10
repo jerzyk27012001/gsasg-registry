@@ -1,6 +1,6 @@
 // Builds the registry from the source files in src/.
 //
-//   node build.mjs          -> dist/app.html (demo: synthetic data, no backend)
+//   node build.mjs          -> dist/app.html and demo.html (demo: synthetic data, no backend)
 //                              and index.html (what GitHub Pages serves: live if
 //                              config.json has url + anonKey, otherwise the demo)
 //   node build.mjs --mock   -> dist-mock/index.html with an in-memory fake backend, for tests
@@ -40,7 +40,8 @@ if (process.argv.includes('--mock')) {
 } else {
   mkdirSync('dist', {recursive:true});
   writeFileSync('dist/app.html', app);
-  console.log(`dist/app.html: DEMO (synthetic data, no backend) — ${kb(app)}`);
+  writeFileSync('demo.html', app);   // served by GitHub Pages next to index.html
+  console.log(`dist/app.html and demo.html: DEMO (synthetic data, no backend) — ${kb(app)}`);
   const cfg = existsSync('config.json') ? JSON.parse(read('config.json')) : null;
   const live = !!(cfg && cfg.url && cfg.anonKey);
   const page = live ? withBackend(app, cfg, 'vendor/supabase.bundle.js') : app;
