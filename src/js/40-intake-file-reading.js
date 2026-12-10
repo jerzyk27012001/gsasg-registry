@@ -6,7 +6,20 @@ function ikScript(src){
 async function ikOcr(source, onProg){
   if(!window.Tesseract) await ikScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
   const r = await window.Tesseract.recognize(source,'eng',{logger:m=>{ if(m.status==='recognizing text' && onProg) onProg(m.progress); }});
-  return r.data.text||'';
+  return ikOcrFix(r.data.text||'');
+}
+/* Text read from an image has predictable slips: letters swapped for look-alikes in
+   short medical abbreviations, and spaces inserted after dots. Fixed only for text
+   that came from an image, never for typed or pasted text. */
+function ikOcrFix(text){
+  return String(text||'')
+    .replace(/[¢©]/g,'C')
+    .replace(/\bH[I1l|]N\b/g,'HTN').replace(/\bHT[MH]\b/g,'HTN')
+    .replace(/\b(no|denies|PMH:?|hx of|history of)\s+[O0]M(2?)\b/gi,(x,a,b)=>a+' DM'+b).replace(/\b[O0]M2\b/g,'DM2').replace(/\bT2[O0]M\b/g,'T2DM')
+    .replace(/\b[DJ][O0]B\b/g,'DOB').replace(/\bM[R]N\b/g,'MRN').replace(/\bE[B8]L\b/g,'EBL')
+    .replace(/(\d)\s?[1I]bs?\b/g,'$1 lb')
+    .replace(/([A-Za-z0-9._%+\-])\.\s+([A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,})/g,'$1.$2')
+    .replace(/([A-Za-z0-9._%+\-]+)\s+@\s*([A-Za-z0-9.\-]+\.[A-Za-z]{2,})/g,'$1@$2');
 }
 async function ikPdf(file, onProg){
   const base='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/';

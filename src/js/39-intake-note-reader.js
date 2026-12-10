@@ -12,6 +12,8 @@ function ikDate(s){
     let y=+m[3]; if(y<100) y += y>(new Date().getFullYear()%100)? 1900 : 2000;
     return ikIso(y,+m[1],+m[2]);
   }
+  const MON={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+  if((m=s.match(/^(\d{1,2})[\s\-]([A-Za-z]{3,9})\.?[\s\-,]+(\d{4})$/)) && MON[m[2].slice(0,3).toLowerCase()]) return ikIso(+m[3],MON[m[2].slice(0,3).toLowerCase()],+m[1]);
   const d=new Date(s.replace(/\./g,''));
   return isNaN(d)? null : ikIso(d.getFullYear(),d.getMonth()+1,d.getDate());
 }
@@ -31,8 +33,8 @@ function ikRace(s){
   if(/hawaii|pacific/.test(x)) return RACE[3];
   if(/american indian|alaska/.test(x)) return RACE[0];
   if(/black|african/.test(x)) return RACE[2];
-  if(/asian/.test(x)) return RACE[1];
   if(/white|caucasian/.test(x)) return RACE[4];
+  if(/asian/.test(x)) return RACE[1];
   return RACE[6];
 }
 /* Returns {field: {v, src}} for everything it can find. Labelled lines win
@@ -61,19 +63,21 @@ function ikParse(text){
   const END='(?=\\s{2,}|\\t|$)';
   const lab=(re)=>t.match(re);
 
-  if((m=lab(new RegExp('(?:^|\\n)\\s*(?:patient(?:\\s+name)?|name)\\s*[:\\-]\\s*([^\\n]+?)'+END,'im')))){
-    let n=m[1].replace(/\s+(?:DOB|D\.O\.B|Sex|MRN|Age)\b.*$/i,'').replace(/\s+\S*[:#\d].*$/,'').trim();
+  if((m=lab(new RegExp('(?:^|\\n)\\s*(?:patient(?:\\s+name)?|pt\\.?|re|name)\\s*[:\\-]\\s*([^\\n]+?)'+END,'im')))){
+    let n=m[1].replace(/\s*\(.*$/,'').replace(/,\s*\d.*$/,'').replace(/\s+(?:DOB|D\.O\.B|Sex|MRN|Age)\b.*$/i,'').replace(/\s+\S*[:#\d].*$/,'').trim();
     if(n.includes(',')){ const [last,...rest]=n.split(','); n=(rest.join(' ').trim()+' '+last.trim()).trim(); }
     n=n.replace(/\b([A-Z])([A-Z'\-]{1,})\b/g,(x,a,b)=>a+b.toLowerCase());
-    if(/[A-Za-z]/.test(n)) put('name',n,m[0]);
+    /* a "name" with digits in it is a misread (e.g. "Jane O08"): leave it for a person */
+    if(/[A-Za-z]/.test(n) && !/\d/.test(n)) put('name',n,m[0]);
   }
-  if((m=lab(/\b(?:DOB|D\.O\.B\.?|[DJ][O0][B8]|date\s+of\s+birth|birth\s*date)\s*[:\-]?\s*(\d{1,4}[\/\-.]\d{1,2}[\/\-.]\d{1,4}|[A-Za-z]{3,9}\.?\s+\d{1,2},?\s+\d{4})/i))){
+  if((m=lab(/\b(?:DOB|D\.O\.B\.?|[DJ][O0][B8]|date\s+of\s+birth|birth\s*date)\s*[:\-]?\s*(\d{1,4}[\/\-.]\d{1,2}[\/\-.]\d{1,4}|[A-Za-z]{3,9}\.?\s+\d{1,2},?\s+\d{4}|\d{1,2}[\s\-][A-Za-z]{3,9}\.?[\s\-,]+\d{4})/i))){
     const d=ikDate(m[1]); if(d) put('dob',d,m[0]);
   }
-  if((m=lab(/\b(?:sex|gender)\s*[:\-]\s*(male|female|m|f)\b/i))) put('sexAtBirth',/^m/i.test(m[1])?'Male':'Female',m[0]);
-  else if((m=lab(/\b\d{1,3}[- ](?:year|yr)s?[- ]old\s+(male|female|man|woman|gentleman|lady)\b/i)))
-    put('sexAtBirth',/^(male|man|gentleman)$/i.test(m[1])?'Male':'Female',m[0]);
-  if((m=lab(/\b(?:MRN|medical\s+record\s+(?:no\.?|number|#)|chart\s*(?:no\.?|#|number))\s*[:#\-]?\s*([A-Z0-9][A-Z0-9\-]{3,})/i))) put('mrn',m[1],m[0]);
+  if((m=lab(/\b(?:sex(?:\s+at\s+birth)?|legal\s+sex|birth\s+sex|gender)\s*[:\-]\s*(male|female|m|f)\b/i))) put('sexAtBirth',/^m/i.test(m[1])?'Male':'Female',m[0]);
+  else if((m=lab(/\b\d{1,3}\s*[- ]?(?:years?|yrs?|y\.\s?o\.?|yo|y\/o)(?:[- ]old)?[\s,]+(male|female|man|woman|gentleman|lady|m|f)\b/i)) ||
+          (m=lab(/(?:^|[\s(,])([1-9]\d)\s?([MF])(?=[\s,.)]|$)/)))
+    put('sexAtBirth',/^(male|man|gentleman|m)$/i.test(m[m.length-1])?'Male':'Female',m[0].trim());
+  if((m=lab(/\b(?:MRN|medical\s+record\s+(?:no\.?|number|#)|chart\s*(?:no\.?|#|number|id)|patient\s+id)\s*[:#\-]?\s*([A-Z0-9][A-Z0-9\-]{3,})/i))) put('mrn',m[1],m[0]);
   if((m=lab(/\b(?:mobile|cell|phone|tel(?:ephone)?|home\s+phone)\s*[:#\-]?\s*(\(?\d{3}\)?[\s.\-]?\d{3}[\s.\-]?\d{4})\b/i))) put('phone',m[1],m[0]);
   else {
     const line=t.split('\n').find(l=>!/fax/i.test(l) && /\(?\b\d{3}\)?[\s.\-]\d{3}[\s.\-]\d{4}\b/.test(l));
@@ -81,16 +85,34 @@ function ikParse(text){
   }
   if((m=lab(/[A-Z0-9._%+\-]+@[A-Z0-9.\-]+\.[A-Z]{2,}/i))) put('email',m[0],m[0]);
   if((m=lab(/\baddress\s*[:\-]\s*([^\n]+)/i))) put('address',m[1].trim(),m[0]);
-  if((m=lab(/\b(?:height|ht)\.?\s*[:\-]?\s*(\d)\s*(?:'|’|ft\.?|feet)\s*(\d{1,2})?/i))){
+  /* height: 5'5", 5 ft 5 in, 165 cm, 65 in, 1.65 m, "Height (in): 65", unlabelled 5'5" */
+  const IN='(?:"|”|\'\'|in(?:ches)?\\b)';
+  if((m=lab(/\b(?:height|ht)\.?\s*\((cm|in|m)\)\s*[:\-]?\s*(\d+(?:\.\d+)?)/i))){
+    const v=+m[2], u=m[1].toLowerCase(), cm = u==='cm'? v : u==='m'? v*100 : v*2.54; if(cm>100&&cm<230) put('heightCm',cm.toFixed(1),m[0]);
+  } else if((m=lab(/\b(?:height|ht)\.?\s*[:\-]?\s*([12]\.\d{1,3})\s*m\b/i))){
+    const cm=+m[1]*100; if(cm>100&&cm<230) put('heightCm',cm.toFixed(1),m[0]);
+  } else if((m=lab(/\b(?:height|ht)\.?\s*[:\-]?\s*(\d)\s*(?:'|’|ft\.?|feet|-(?=\d{1,2}\b))\s*(\d{1,2})?/i))){
     const cm=((+m[1])*12+(+(m[2]||0)))*2.54; if(cm>100&&cm<230) put('heightCm',cm.toFixed(1),m[0]);
   } else if((m=lab(/\b(?:height|ht)\.?\s*[:\-]?\s*(\d{2,3}(?:\.\d+)?)\s*(cm|in(?:ches)?)\b/i))){
     const cm=/^in/i.test(m[2])? (+m[1])*2.54 : +m[1]; if(cm>100&&cm<230) put('heightCm',cm.toFixed(1),m[0]);
+  } else if((m=lab(new RegExp("\\b([4-7])\\s*(?:'|’|ft\\.?|feet)\\s*(\\d{1,2})\\s*"+IN,'i')))){
+    const cm=((+m[1])*12+(+m[2]))*2.54; if(cm>100&&cm<230) put('heightCm',cm.toFixed(1),m[0]);
+  } else if((m=lab(/\b([4-7])\s*(?:ft|feet|foot)\s+tall\b/i))){
+    put('heightCm',((+m[1])*12*2.54).toFixed(1),m[0]);
   }
-  if((m=lab(/\b(?:weight|wt)\.?\s*[:\-]?\s*(\d{2,3}(?:\.\d+)?)\s*(lbs?|[1I]bs?|pounds|kg)\b/i))){
-    const kg=/^kg/i.test(m[2])? +m[1] : (+m[1])*0.45359237; if(kg>25&&kg<300) put('weightKg',kg.toFixed(1),m[0]);
+  /* weight: 142 lb, 142 lb 3 oz, 64 kg, 142#, "Wt (lb): 142", "weighs 142 pounds", unitless */
+  const LB='(lbs?|[1I]bs?|pounds|#|kg|kilograms?)';
+  const toKg=(v,u,oz)=> /^k/i.test(u||'')? v : (v+(oz||0)/16)*0.45359237;
+  if((m=lab(/\b(?:weight|wt)\.?\s*\((lbs?|kg)\)\s*[:\-]?\s*(\d{2,3}(?:\.\d+)?)/i))){
+    const kg=toKg(+m[2],m[1]); if(kg>25&&kg<300) put('weightKg',kg.toFixed(1),m[0]);
+  } else if((m=lab(new RegExp('\\b(?:(?:body\\s+)?weight|wt\\.?|weighs?(?:\\s+(?:about|approximately|approx\\.?|~))?)\\s*[:\\-=]?\\s*(\\d{2,3}(?:\\.\\d+)?)\\s*'+LB+'(?:\\s*(\\d{1,2}(?:\\.\\d+)?)\\s*oz)?','i')))){
+    const kg=toKg(+m[1],m[2],m[3]?+m[3]:0); if(kg>25&&kg<300) put('weightKg',kg.toFixed(1),m[0]);
+  } else if((m=lab(/\b(?:weight|wt)\.?\s*[:\-=]?\s*(\d{2,3}(?:\.\d+)?)\b(?!\s*(?:%|cm|in\b|mm|\/))/i))){
+    /* no unit: a US note means pounds; below 80 it can only be kilograms */
+    const v=+m[1], kg = v<80? v : v*0.45359237; if(kg>25&&kg<300) put('weightKg',kg.toFixed(1),m[0]+(v<80?' (read as kg)':' (read as lb)'));
   }
-  if((m=lab(new RegExp('\\b(?:primary\\s+)?(?:insurance|payer|carrier)\\s*[:\\-]\\s*([^\\n]+?)'+END,'im')))) put('payer',ikPayer(m[1]),m[0]);
-  if((m=lab(new RegExp('\\b(?:referred\\s+by|referring\\s+(?:physician|provider|doctor|md))\\s*[:\\-]?\\s*([^\\n]+?)'+END,'im')))) put('referrer',m[1],m[0]);
+  if((m=lab(new RegExp('\\b(?:primary\\s+)?(?:insurance|ins\\.?|payer|payor|carrier|coverage)\\s*[:\\-]\\s*([^\\n]+?)'+END,'im')))) put('payer',ikPayer(m[1]),m[0]);
+  if((m=lab(new RegExp('\\b(?:referred\\s+by|referring\\s+(?:physician|provider|doctor|md)|ref(?:erral)?(?:\\s+from)?\\s*:)\\s*[:\\-]?\\s*([^\\n]+?)'+END,'im')))) put('referrer',m[1],m[0]);
   if((m=lab(new RegExp('\\bethnicity\\s*[:\\-]\\s*([^\\n]+?)'+END,'im')))){
     const x=m[1].toLowerCase();
     put('ethnicity', /not\s+hisp|non[- ]?hisp/.test(x)? ETHNICITY[1] : /hispanic|latin/.test(x)? ETHNICITY[0] : ETHNICITY[2], m[0]);
@@ -98,19 +120,23 @@ function ikParse(text){
   if((m=lab(new RegExp('\\brace\\s*[:\\-]\\s*([^\\n]+?)'+END,'im')))) put('race',ikRace(m[1]),m[0]);
   if((m=lab(/\b(?:preferred\s+)?language\s*[:\-]\s*([A-Za-z]+)/i)))
     put('language', /^eng/i.test(m[1])?'English' : /^(span|esp)/i.test(m[1])?'Spanish':'Other', m[0]);
-  const cer=t.match(/cervical|\bneck\b|myelopath|\bC[2-7]\s*[-–\/]\s*(?:C[3-7]|T1)\b/gi)||[];
-  const lum=t.match(/lumbar|low back|sciatica|\bL[1-5]\s*[-–\/]\s*(?:L[2-5]|S1)\b/gi)||[];
+  const cer=t.match(/cervical|\bneck\b|myelopath|\bC[2-7]\s*[-–\/]\s*(?:C?[3-7]|T1)\b/gi)||[];
+  const lum=t.match(/lumbar|low back|sciatica|\bL[1-5]\s*[-–\/]\s*(?:L?[2-5]|S1)\b/gi)||[];
   if(cer.length||lum.length){
     const r = cer.length>=lum.length? 'Cervical' : 'Lumbar';
     put('region', r, 'mentions: '+[...new Set((r==='Cervical'?cer:lum).slice(0,4))].join(', '));
   }
   if((m=lab(/\b(?:reason\s+for\s+(?:referral|visit)|diagnos[ie]s|assessment(?:\s*(?:and|&)\s*plan)?|a\/p|impression|chief\s+complaint)\s*[:\-]\s*([^\n]+)/i)))
     put('dx', m[1].trim().replace(/\.$/,'').slice(0,160), m[0]);
-  if((m=lab(/\bsymptom\s+duration\s*[:\-]\s*(\d+(?:\.\d+)?)\s*(weeks?|months?|years?)/i)) ||
-     (m=lab(/\b(\d+(?:\.\d+)?)[- ](weeks?|months?|years?)\s+(?:of|history\s+of)\s+[^.\n]{0,40}?(?:pain|symptom|numbness|weakness|radicul|tingling)/i)) ||
-     (m=lab(/(?:pain|symptoms?|radicul\w*|numbness|weakness|tingling)[^.\n]{0,60}?\bx\s*~?\s*(\d+(?:\.\d+)?)\s*(wks?|weeks?|mos?|months?|yrs?|years?)\b/i)) ||
-     (m=lab(/\bonset\s+(?:about\s+|approx\.?\s+|~\s*)?(\d+(?:\.\d+)?)\s*(wks?|weeks?|mos?|months?|yrs?|years?)\s+ago/i)) ||
-     (m=lab(/\b(?:for|over)\s+(?:the\s+(?:past|last)\s+)?(?:about\s+|~\s*)?(\d+(?:\.\d+)?)\s*(wks?|weeks?|mos?|months?|yrs?|years?)\b[^.\n]{0,30}?(?:pain|symptom|numbness|weakness|radicul|tingling)/i))){
+  const U='(wks?|weeks?|mos?|months?|yrs?|years?)';
+  const SYM='(?:pain|symptoms?|radicul\\w*|numbness|weakness|tingling|sciatica)';
+  if((m=lab(new RegExp('\\b(?:symptom\\s+)?duration\\s*[:\\-]\\s*(\\d+(?:\\.\\d+)?)\\s*'+U,'i'))) ||
+     (m=lab(new RegExp('\\b(\\d+(?:\\.\\d+)?)[- ]'+U+'\\s+(?:of|history\\s+of)\\s+[^.\\n]{0,40}?'+SYM,'i'))) ||
+     (m=lab(new RegExp(SYM+'[^.\\n]{0,60}?\\bx\\s*~?\\s*(\\d+(?:\\.\\d+)?)\\s*'+U+'\\b','i'))) ||
+     (m=lab(new RegExp('\\b(?:onset|began|started|beginning|began about)\\s+(?:about\\s+|approx\\.?\\s+|~\\s*)?(\\d+(?:\\.\\d+)?)\\s*'+U+'\\s+ago','i'))) ||
+     (m=lab(new RegExp(SYM+'[^.\\n]{0,40}?\\b(?:for|over|x)\\s+(?:the\\s+(?:past|last)\\s+)?(?:about\\s+|~\\s*)?(\\d+(?:\\.\\d+)?)\\s*'+U+'\\b','i'))) ||
+     (m=lab(new RegExp('\\b(?:for|over)\\s+(?:the\\s+(?:past|last)\\s+)?(?:about\\s+|~\\s*)?(\\d+(?:\\.\\d+)?)\\s*'+U+'\\b[^.\\n]{0,30}?'+SYM,'i'))) ||
+     ((m=lab(new RegExp(SYM+'[^.\\n]{0,40}?\\b(?:over|for)\\s+the\\s+(?:past|last)\\s+(year|month)\\b','i'))) && (m=[m[0],'1',m[1]]))){
     const n=+m[1], u=m[2].toLowerCase();
     const mo = /^w/.test(u)? Math.max(1,Math.round(n/4.35)) : /^y/.test(u)? Math.round(n*12) : Math.round(n);
     put('symptomMonths', String(mo), m[0]);
@@ -120,12 +146,16 @@ function ikParse(text){
 }
 /* Operation, health history and coverage, read from free text or dictation. */
 function ikSentence(t, re){ const s=t.split(/[.;\n]+/).find(x=>re.test(x)); return s? s.trim() : ''; }
-function ikNegated(sentence, idx){ return /\b(no|denies|denied|negative for|without|not|never had|off(?: of)?|stopped|discontinued|weaned(?: off)?|no longer (?:on|taking))\b[^,]*$/i.test(sentence.slice(Math.max(0,idx-40), idx)); }
+function ikNegated(sentence, idx, len){
+  if(/\b(no|denies|denied|negative for|without|not|never had|off(?: of)?|stopped|discontinued|weaned(?: off)?|no longer (?:on|taking))\b[^,]*$/i.test(sentence.slice(Math.max(0,idx-40), idx))) return true;
+  /* "Diabetes: No", "Osteoporosis - none" */
+  return len!=null && /^[\w\s]{0,12}?\s*[:\-]\s*(?:no|none|negative|denies|never|n\/a)\b/i.test(sentence.slice(idx+len, idx+len+30));
+}
 const IK_TXK = [
   ['facet', /\bTOPS\b|facet arthroplasty|facet replacement|facet system/i],
   ['interspinous', /coflex|interspinous/i],
   ['dynamic', /dynesys|dynamic stabili[sz]ation|dynamic system|\bDSS\b|cosmic/i],
-  ['adr', /disc replacement|disc arthroplasty|arthroplasty|\bADR\b|\bTDR\b|\bCDA\b|\bTDA\b|mobi-?\s?c\b|prestige|prodisc|\bM6\b|simplify disc|secure-?c|baguera|activ-?l|(?:cervical|lumbar) disc [A-L]\d/i],
+  ['adr', /disc replacement|disc arthroplasty|arthroplasty|\bADR\b|\bTDR\b|\bCDA\b|\bCDR\b|\b[CL]TDR\b|\b[CL]-?ADR\b|\bTDA\b|mobi-?\s?c\b|prestige|prodisc|\bM6\b|simplify disc|secure-?c|baguera|activ-?l|(?:cervical|lumbar) disc [A-L]\d/i],
   ['fusion', /fusion|arthrodesis|\bACDF\b|\bTLIF\b|\bALIF\b|\bLLIF\b|\bPLIF\b|\bXLIF\b|interbody|\bcage\b/i],
   ['decomp', /laminectomy|laminotomy|foraminotomy|decompression|dis[ck]ectomy/i],
 ];
@@ -156,7 +186,12 @@ function ikDevice(tx, region, seg){
 function ikParseMore(t, out, put){
   let m;
   /* spoken name and date of birth ("patient Daniel Brennan, born July 22 1971") */
-  if(!out.name && (m=t.match(/\b(?:[Pp]atient(?:'s)?\s+name\s+is|[Tt]his\s+is|[Pp]atient)\s+([A-Z][a-z'\-]+(?:\s+[A-Z][a-z'\-]+){1,2})\b/))) put('name', m[1], m[0]);
+  if(!out.name && ((m=t.match(/\b(?:[Pp]atient(?:'s)?\s+name\s+is|[Tt]his\s+is|[Pp]atient)\s+([A-Z][a-z'\-]+(?:\s+[A-Z][a-z'\-]+){1,2})\b/)) ||
+      (m=t.match(/\b(?:Mr|Mrs|Ms|Miss)\.?\s+([A-Z][a-z'\-]+(?:\s+[A-Z]\.?)?(?:\s+[A-Z][a-z'\-]+))\b/)) ||
+      (m=t.match(/(?:^|\n)\s*([A-Z][a-z'\-]+(?:\s+[A-Z]\.?)?\s+[A-Z][a-z'\-]+)\s+is\s+an?\s+\d{1,3}/)))) put('name', m[1], m[0]);
+  /* a date of birth with no label, next to the stated age ("58 y.o. female 3/14/1968") */
+  if(!out.dob && (m=t.match(/\b(\d{1,3})\s*(?:y\.?\s?o\.?|yo|y\/o|years?\s+old|-year-old)[^\n]{0,40}?\b(\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{2,4})/i))){
+    const d=ikDate(m[2]); if(d){ const age=new Date().getFullYear()-(+d.slice(0,4)); if(Math.abs(age-(+m[1]))<=1) put('dob',d,m[0]); } }
   if(!out.dob && (m=t.match(/\bborn(?:\s+on)?\s+(\d{1,4}[\/\-.]\d{1,2}[\/\-.]\d{1,4}|[A-Za-z]{3,9}\.?\s+\d{1,2},?\s+\d{4})/i))){ const d=ikDate(m[1]); if(d) put('dob',d,m[0]); }
 
   /* operation: levels, what was done at each, device, date */
@@ -176,7 +211,9 @@ function ikParseMore(t, out, put){
       let k=j; while(k<hits.length-1 && /^[\s,]*(?:and|&|\/)?[\s,]*$/i.test(sent.slice(hits[k].end, hits[k+1].i))) k++;
       const after = k>j? sent.slice(h.i, h.end) + sent.slice(hits[k].end, k<hits.length-1? hits[k+1].i : sent.length)
                        : sent.slice(h.i, j<hits.length-1? hits[j+1].i : sent.length);
-      const before = sent.slice(j===0? 0 : hits[j-1].end, h.i);
+      /* "two-level CDA C4-5 and C5-6": every level in the list takes what precedes the list */
+      let g=j; while(g>0 && /^[\s,]*(?:and|&|\/)?[\s,]*$/i.test(sent.slice(hits[g-1].end, hits[g].i))) g--;
+      const before = sent.slice(g===0? 0 : hits[g-1].end, hits[g].i);
       let seg = after, tx = (IK_TXK.find(([,re])=>re.test(after))||[])[0];
       if(!tx){ seg = before; tx = (IK_TXK.find(([,re])=>re.test(before))||[])[0]; }
       if(!tx) return;
@@ -185,7 +222,7 @@ function ikParseMore(t, out, put){
       const RANK = {adr:3, facet:3, dynamic:3, interspinous:3, fusion:2, decomp:1};
       if(levels[h.key] && (RANK[tx]||0) <= (RANK[levels[h.key].tx]||0)) return;
       const performed = /\b(performed|underwent|placed|implanted|procedures?|operation|s\/p|status post|had (?:her|his|the) surgery)\b/i.test(sent);
-      if(/\b(planned|plan for|recommend(?:ed|s)?|consider|candidate|discussed|options?|will (?:submit|schedule|proceed))\b/i.test(sent) && !performed) return;
+      if(/\b(plan(?:ned|ning)?|recommend(?:ed|s)?|consider|candidate|discussed|options?|scheduled|upcoming|next (?:week|month)|will (?:submit|schedule|proceed|undergo))\b/i.test(sent) && !performed) return;
       if(/\b(stenosis|herniation|protrusion|shows|MRI|x-?rays?)\b/i.test(seg) && !performed) return;
       const region = CERV.includes(h.key)? 'Cervical' : 'Lumbar';
       levels[h.key] = {tx, device: ikDevice(tx, region, seg)};
@@ -193,7 +230,7 @@ function ikParseMore(t, out, put){
     });
   });
   let sdate='';
-  if((m=t.match(/\b(?:date\s+of\s+(?:surgery|procedure|operation)|DOS|surgery\s+date|procedure\s+date|operated\s+on)\s*[:\-]?\s*(\d{1,4}[\/\-.]\d{1,2}[\/\-.]\d{1,4}|[A-Za-z]{3,9}\.?\s+\d{1,2},?\s+\d{4})/i))) sdate = ikDate(m[1])||'';
+  if((m=t.match(/\b(?:date\s+of\s+(?:surgery|procedure|operation)|DOS|surgery\s+date|procedure\s+date|operative\s+date|operation\s+date|operated\s+on)\s*[:\-]?\s*(\d{1,4}[\/\-.]\d{1,2}[\/\-.]\d{1,4}|[A-Za-z]{3,9}\.?\s+\d{1,2},?\s+\d{4})/i))) sdate = ikDate(m[1])||'';
   if(Object.keys(levels).length || sdate){
     put('surgery', {date:sdate, levels}, firstSrc || (m&&m[0]) || '');
     if(!out.region && Object.keys(levels).length){ const k=Object.keys(levels)[0]; put('region', CERV.includes(k)?'Cervical':'Lumbar', firstSrc); }
@@ -203,18 +240,24 @@ function ikParseMore(t, out, put){
   const sm = [['Never',/never smok|non-?smoker|denies (?:any )?(?:tobacco|smoking|cigarette)|no (?:tobacco|smoking)\b|does not smoke|doesn't smoke/i],
               ['Former',/former smoker|ex-?smoker|quit smoking|stopped smoking|former tobacco|previous smoker/i],
               ['Current',/current(?:ly)? smok|\bsmokes\b|active smoker|\bsmoker\b|vapes|vaping/i]];
-  for(const [v,re] of sm){ if(re.test(t)){ put('tobaccoStatus', v, ikSentence(t,re)); break; } }
-  if((m=t.match(/(\d+(?:\.\d+)?)\s*(?:pack[- ]?y(?:ea)?rs?|pk[- ]?y(?:ea)?rs?|PY\b)/i))) put('tobaccoPackYears', m[1], m[0]);
-  const al = [[ALCOHOL[0],/denies alcohol|no alcohol|does not drink|doesn't drink|non-?drinker|never drinks|abstains from alcohol/i],
+  const smLab = [...t.matchAll(/\b(smokeless\s+tobacco|(?:tobacco|cigarette)(?:\s+use)?|smoking(?:\s+status)?|smoker)\s*[:\-]\s*([^\n.;]{0,40})/gi)].filter(x=>!/^smokeless/i.test(x[1]));
+  const smAns = a => /^\s*(never|none|no\b|denies|non)/i.test(a)? 'Never' : /^\s*(former|quit|ex\b|ex-|past|previous)/i.test(a)? 'Former' : /^\s*(current|yes|every\s*day|some\s*days|daily|smokes|active|\d)/i.test(a)? 'Current' : null;
+  const smHit = smLab.find(x=>smAns(x[2]));
+  if(smHit) put('tobaccoStatus', smAns(smHit[2]), smHit[0]);
+  else for(const [v,re] of sm){ if(re.test(t)){ put('tobaccoStatus', v, ikSentence(t,re)); break; } }
+  if((m=t.match(/(\d+(?:\.\d+)?)\s*(?:pack[- ]?y(?:ea)?rs?|pk[- ]?y(?:ea)?rs?|PY\b)/i)) || (m=t.match(/\bpack[- ]?years?\s*[:\-]\s*(\d+(?:\.\d+)?)/i))) put('tobaccoPackYears', m[1], m[0]);
+  else if((m=t.match(/\b(\d+(?:\.\d+)?|1\/2|half(?:\s+a)?)\s*(?:ppd|packs?\s+(?:per|a)\s+day)\s*(?:x|for)\s*(\d+)\s*(?:years?|yrs?)/i))){
+    const ppd = /half|1\/2/i.test(m[1])? 0.5 : +m[1]; put('tobaccoPackYears', String(+(ppd*+m[2]).toFixed(1)), m[0]); }
+  const al = [[ALCOHOL[0],/\b(?:alcohol(?:\s+use)?|etoh|drinks?)\s*[:\-]\s*(?:no\b|none|never|denies|negative)|denies (?:alcohol|etoh)|no etoh|denies alcohol|no alcohol|does not drink|doesn't drink|non-?drinker|never drinks|abstains from alcohol/i],
               [ALCOHOL[4],/former (?:heavy )?drinker|quit drinking|stopped drinking|in recovery from alcohol|sober for/i],
               [ALCOHOL[3],/heavy (?:alcohol|drink)|alcohol (?:abuse|use disorder)|daily heavy/i],
               [ALCOHOL[2],/(?:drinks|alcohol|etoh|wine|beers?)[^.\n]{0,25}(?:daily|every day|most days|moderate)|moderate (?:alcohol|drink)/i],
-              [ALCOHOL[1],/(?:drinks?|alcohol|etoh|wine|beers?)[^.\n]{0,25}(?:occasional|socially|rarely|weekends?|once a week)|occasional (?:alcohol|drink)|social drinker/i]];
+              [ALCOHOL[1],/\b(?:alcohol(?:\s+use)?|etoh)\s*[:\-]\s*(?:social|occasional|rare|seldom|minimal)|(?:drinks?|alcohol|etoh|wine|beers?)[^.\n]{0,25}(?:occasional|socially|rarely|seldom|weekends?|once a week)|occasional (?:alcohol|drink)|social drinker/i]];
   const perWk = t.match(/(?:etoh|alcohol|drinks?)?[^.\n]{0,20}?\b(\d+)(?:\s*(?:-|–|to)\s*(\d+))?\s*(?:standard\s+)?(?:drinks?|glass(?:es)?|beers?|units?)(?:\s+of\s+\w+)?(?:\s+\w+)?\s*(?:\/|per|a|each)\s*(wk|week|day|d)\b/i);
   if(perWk){ const top=+(perWk[2]||perWk[1]), wk=/^d/i.test(perWk[3])? top*7 : top;
     put('alcoholStatus', wk<=2? ALCOHOL[1] : wk<=7? ALCOHOL[2] : ALCOHOL[3], perWk[0].trim()); }
   else for(const [v,re] of al){ if(re.test(t)){ put('alcoholStatus', v, ikSentence(t,re)); break; } }
-  const cn = [['Never',/no (?:cannabis|marijuana|THC)|denies (?:cannabis|marijuana|recreational drug|drug use)|never used (?:cannabis|marijuana)/i],
+  const cn = [['Never',/\b(?:(?:cannabis|marijuana|THC)(?:\s+use)?|(?:illicit|recreational|street)?\s*drugs?(?:\s+use)?)\s*[:\-]\s*(?:no\b|none|never|denies|negative)|no (?:cannabis|marijuana|THC)|denies (?:cannabis|marijuana|recreational drug|illicit drug|drug use)|never used (?:cannabis|marijuana)/i],
               ['Daily',/(?:cannabis|marijuana|THC)[^.\n]{0,20}daily|daily (?:cannabis|marijuana)/i],
               ['Weekly',/(?:cannabis|marijuana|THC)[^.\n]{0,20}weekly|weekly (?:cannabis|marijuana)/i],
               ['Former',/former (?:cannabis|marijuana)|quit (?:cannabis|marijuana)|stopped (?:cannabis|marijuana)/i],
@@ -224,12 +267,12 @@ function ikParseMore(t, out, put){
   /* conditions and medications, skipping negated mentions ("denies diabetes") */
   const findAll = (pairs) => { const got=[]; let src='';
     t.split(/[.;\n]+/).forEach(sent=>pairs.forEach(([name,re])=>{
-      const x = sent.match(re); if(!x || got.includes(name) || ikNegated(sent, x.index)) return;
+      const x = sent.match(re); if(!x || got.includes(name) || ikNegated(sent, x.index, x[0].length)) return;
       got.push(name); if(!src) src=sent.trim(); }));
     return {got, src}; };
   const COND_RE = [['Diabetes mellitus',/diabet|\bT2DM\b|\bDM2?\b|\bNIDDM\b|\bIDDM\b/i],['Hypertension',/hypertension|\bHTN\b|high blood pressure/i],
     ['Coronary artery disease',/coronary|\bCAD\b|myocardial infarction|\bNSTEMI\b|\bSTEMI\b|cardiac stent/i],['COPD / asthma',/\bCOPD\b|asthma|emphysema/i],
-    ['Osteoporosis / osteopenia',/osteopor|osteopen/i],['Rheumatoid arthritis',/rheumatoid/i],['Chronic kidney disease',/\bCKD\b|chronic kidney|renal insufficiency/i],
+    ['Osteoporosis / osteopenia',/osteopor|osteopen/i],['Rheumatoid arthritis',/rheumatoid|(?<!(?:on|%)\s?)\bRA\b(?!\s*(?:\)|sat))/],['Chronic kidney disease',/\bCKD\b|chronic kidney|renal insufficiency/i],
     ['Obesity (BMI ≥ 30)',/\bobes/i],['Depression',/\bdepress(?:ion|ive)/i],['Anxiety disorder',/anxiety/i],['Fibromyalgia / central sensitization',/fibromyalgia/i],
     ['Thyroid disease',/thyroid/i],['Malignancy (current or prior)',/cancer|malignan|carcinoma|lymphoma|melanoma/i],['Peripheral neuropathy',/peripheral neuropathy|polyneuropathy/i],
     ['Sleep apnea',/sleep apnea|\bOSA\b/i]];
@@ -244,8 +287,9 @@ function ikParseMore(t, out, put){
   if(meds.got.length) put('meds', meds.got, meds.src);
 
   /* coverage and setting */
-  if((m=t.match(/\b(?:prior\s+)?auth(?:ori[sz]ation)?\b[^.\n]{0,25}?\b(approved|denied|pending|not required)/i)))
-    put('priorAuth', m[1].toLowerCase()==='not required'? 'Not required' : m[1][0].toUpperCase()+m[1].slice(1).toLowerCase(), m[0]);
+  if((m=t.match(/\b(?:(?:prior\s+)?auth(?:ori[sz]ation)?|PA|pre-?cert(?:ification)?|pre-?auth(?:ori[sz]ation)?)\b[^.\n]{0,25}?\b(approved|obtained|received|granted|denied|pending|submitted|not required)/i))){
+    const a=m[1].toLowerCase();
+    put('priorAuth', a==='not required'? 'Not required' : /approved|obtained|received|granted/.test(a)? 'Approved' : a==='denied'? 'Denied' : 'Pending', m[0]); }
   const st = [[SETTINGS[0],/\bASC\b|ambulatory surgery|surgery cent(?:er|re)/i],[SETTINGS[1],/hospital outpatient|outpatient (?:surgery|procedure|basis)|same[- ]day discharge|discharged (?:home )?the same day/i],
               [SETTINGS[2],/\binpatient\b|admitted (?:overnight|for|to the (?:floor|ward|hospital))|overnight stay|post-?op(?:erative)? day (?:1|one)|POD\s*#?\s*1\b/i]];
   for(const [v,re] of st){ if(re.test(t)){ put('setting', v, ikSentence(t,re)); break; } }
@@ -259,20 +303,34 @@ function ikParseMore(t, out, put){
   if((m=t.match(/discharged (?:home )?(?:the )?same day|same[- ]day discharge|discharged (?:home )?from (?:the )?recovery|outpatient (?:surgery|procedure)/i))) put('losNights','0',m[0]);
   else if((m=t.match(/(?:discharged |went home |home )?(?:on )?(?:post-?op(?:erative)? day|POD)\s*#?\s*(\d+|one|two|three|four|five)\b/i))){
     const n = {one:1,two:2,three:3,four:4,five:5}[m[1].toLowerCase()] ?? +m[1]; put('losNights', n>=4? '4+' : String(n), m[0]); }
-  else if((m=t.match(/(\d+)\s*nights?\s*(?:in (?:the )?hospital|stay|admission)|length of stay\s*[:\-]?\s*(\d+)/i))){ const n=+(m[1]||m[2]); put('losNights', n>=4? '4+' : String(n), m[0]); }
+  else if((m=t.match(/(\d+)\s*nights?\s*(?:in (?:the )?hospital|stay|admission)|(?:length of stay|\bLOS)\s*[:\-]?\s*(\d+)|admitted for (\d+) (?:nights?|days?)/i))){ const n=+(m[1]||m[2]||m[3]); put('losNights', n>=4? '4+' : String(n), m[0]); }
+  else if((m=t.match(/\b(?:went home|discharged(?: home)?) the (?:next|following) day|\b23[- ]hour (?:observation|obs|stay)/i))) put('losNights','1',m[0]);
   else if((m=t.match(/\bovernight (?:stay|admission|observation)|kept overnight|admitted [^.\n]{0,30}overnight/i))) put('losNights','1',m[0]);
-  if((m=t.match(/\bno (?:prior|previous|history of) (?:(?:spine|spinal|neck|back|cervical|lumbar)(?:\s+or\s+(?:spine|spinal|neck|back|cervical|lumbar))?\s+)?(?:spine |spinal )?(?:surgery|surgeries|operations?)|no (?:prior|previous) (?:spine|spinal) (?:surgery|operations?)|never had (?:spine|back|neck) surgery/i))) put('priorSpine','None',m[0]);
-  else if((m=t.match(/\b(?:prior|previous|history of|s\/p|status post)\s+(cervical|lumbar|thoracic)?\s*(?:spine |spinal )?(?:surgery|fusion|ACDF|laminectomy|discectomy|microdiscectomy|decompression)/i))){
-    const r = m[1]? (m[1].toLowerCase()==='cervical'?'Cervical':m[1].toLowerCase()==='lumbar'?'Lumbar':'Thoracic') : null;
-    const reg = out.region && out.region.v;
-    if(r && reg) put('priorSpine', r===reg? 'Same region' : 'Other region', m[0]);
+  if((m=t.match(/\bno (?:prior|previous|history of) (?:(?:spine|spinal|neck|back|cervical|lumbar)(?:\s+or\s+(?:spine|spinal|neck|back|cervical|lumbar))?\s+)?(?:spine |spinal )?(?:surgery|surgeries|operations?)(?:\s+(?:to|on)\s+the\s+(?:spine|neck|back))?|no (?:prior|previous) (?:spine|spinal) (?:surgery|operations?)|never had (?:spine|back|neck) surgery|\bfirst (?:spine|spinal|neck|back) (?:surgery|operation)|\bPSH\s*[:\-]\s*(?:none|negative|n\/a|denies)\b/i))) put('priorSpine','None',m[0]);
+  else {
+    const PROC='(?:(?:spine|spinal|back|neck)\\s+surgery|surgery|fusion|ACDF|TLIF|ALIF|PLIF|laminectomy|laminotomy|discectomy|microdiscectomy|decompression|disc\\s+replacement|arthroplasty)';
+    const thisYear = new Date().getFullYear();
+    const cands = [...t.matchAll(new RegExp('\\b(prior|previous|history\\s+of|hx\\s+of|s\\/p|status\\s+post|PSH\\s*:|past\\s+surgical\\s+history\\s*:)\\s*((?:cervical|lumbar|thoracic|back|neck)\\s+)?[^.\\n]{0,25}?'+PROC+'[^.\\n]{0,30}','gi'))];
+    for(const c of cands){
+      /* "s/p" in a post-op note is this operation: count it only when it names an earlier year */
+      const yr = (c[0].match(/\b(19\d{2}|20\d{2})\b/)||[])[1];
+      if(/^(s\/p|status)/i.test(c[1]) && !(yr && +yr < thisYear)) continue;
+      const word = (c[2]||'').trim().toLowerCase(), lvl = c[0].match(/\b([CL])\s?\d\s*[-–\/]/i);
+      const r = /cervical|neck/.test(word)||/ACDF/i.test(c[0])||(lvl&&/c/i.test(lvl[1]))? 'Cervical'
+              : /lumbar|back/.test(word)||/TLIF|ALIF|PLIF/i.test(c[0])||(lvl&&/l/i.test(lvl[1]))? 'Lumbar' : null;
+      const reg = out.region && out.region.v;
+      if(r && reg){ put('priorSpine', r===reg? 'Same region' : 'Other region', c[0].trim()); break; }
+    }
   }
-  if((m=t.match(/\b(?:not (?:a )?|no |non-?)workers'? ?comp(?:ensation)?|no (?:pending |active )?(?:litigation|lawsuit|legal (?:claim|case))/i))) put('wcLit','No',m[0]);
-  else if((m=t.match(/\bworkers'? ?comp(?:ensation)?\b|\blitigation\b|\blawsuit\b|personal injury claim/i))) put('wcLit','Yes',ikSentence(t,/workers'? ?comp|litigation|lawsuit|personal injury claim/i));
+  const WC="(?:work(?:er|man|men)?(?:'?s'?)?\\s*comp(?:ensation)?|\\bWC\\b|litigation|lawsuit|attorney|legal\\s+(?:claim|case))(?:\\s+(?:claim|case|status))?";
+  if((m=t.match(new RegExp(WC+'\\s*[:\\-]\\s*(?:no\\b|none|n\\/a|denies|negative)','i'))) ||
+     (m=t.match(/\b(?:not (?:a )?|no |non-?)(?:work(?:er|man|men)?(?:'?s'?)? ?comp(?:ensation)?|\bWC\b|work(?:-related)? injury)|no (?:pending |active )?(?:litigation|lawsuit|legal (?:claim|case)|attorney(?: involvement)?)/i))) put('wcLit','No',m[0]);
+  else if((m=t.match(/\bworkers'? ?comp(?:ensation)?\b|\bwork comp\b|\bWC\s*[:\-]\s*(?:yes|open|active|pending)|\blitigation\b|\blawsuit\b|personal injury claim|attorney (?:involved|representing)/i))) put('wcLit','Yes',ikSentence(t,/workers'? ?comp|work comp|\bWC\b|litigation|lawsuit|personal injury claim|attorney/i));
   const negCond = []; let negSrc = '';
-  t.split(/[.;\n]+/).forEach(sent=>COND_RE.forEach(([name,re])=>{ const x=sent.match(re); if(x && ikNegated(sent,x.index) && !negCond.includes(name)){ negCond.push(name); if(!negSrc) negSrc=sent.trim(); } }));
+  t.split(/[.;\n]+/).forEach(sent=>COND_RE.forEach(([name,re])=>{ const x=sent.match(re); if(x && ikNegated(sent,x.index,x[0].length) && !negCond.includes(name)){ negCond.push(name); if(!negSrc) negSrc=sent.trim(); } }));
   if(negCond.length) put('comorbiditiesNo', negCond, negSrc);
-  if((m=t.match(/blood loss\s*(?:of|was|:|-)?\s*(?:about |approximately |approx\.? |less than |under |minimal,? )?(\d+)\s*(?:ml|cc|milli-?liters?)/i))){
+  if((m=t.match(/(?:blood loss|\bEBL\b)\s*(?:of|was|:|-)?\s*(?:minimal|negligible|scant|<\s*10)\b(?!\s*\d)/i))) put('ebl','<50',m[0]);
+  else if((m=t.match(/(?:blood loss|\bEBL\b)\s*(?:of|was|:|-)?\s*(?:about |approximately |approx\.? |less than |under |<\s*|~\s*|minimal,? )?(\d+)\s*(?:ml|cc|milli-?liters?)?\b/i))){
     const n=+m[1]; put('ebl', n<50? '<50' : n<=100? '50-100' : n<=250? '100-250' : n<=500? '250-500' : '>500', m[0]);
   }
   if(/\binsulin\b/i.test(t) && !/\b(?:no|not on|denies)\s+insulin/i.test(t)) put('diabetesInsulin','Yes', ikSentence(t,/insulin/i));

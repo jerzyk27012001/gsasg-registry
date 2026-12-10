@@ -1,0 +1,65 @@
+NEUROSURGICAL SPINE GROUP
+2001 Santa Monica Blvd, Suite 1180W, Santa Monica CA
+
+NEM PATIENT CONSULTATION
+service: 09/62/2026
+
+Patient: DOE, JANE M DOB: 03/14/1968
+
+0004471923
+
+address: 1187 Hollister Ave Apt 3, Santa Monica, CA 90405
+Phone (cell): 310-555-0193 Email: jane.doe. demo@example.com
+Insurance: Anthem Blue Cross PPO Pop: br. R. Albright
+referred by: Dr. Sunita Mehra, Physiatry
+
+cC: neck pain radiating to R arm x ~1@ months
+
+pr: pt is a 58 y/o RHD F, works as a dental hygienist, presents w/
+axial neck pain and RUE radiculopathy in a C6 distribution, onset ~10
+mos ago w/o trauma, Numbness of R thumb/index finger. Failed PT x 12
+wks, 2 CESIs (last 06/2026) with temporary relief, gabapentin 300 mg
+TID. Denies bowel/bladder sx, denies gait instability.
+
+PMH: HIN, hypothyroidism, GERD. No OM. Osteopenia on DEXA 2024 (T-score
+-1.6).
+
+PSH: lap chole 2011. No previous neck or back surgery.
+
+Meds: lisinopril 10 mg daily, levothyroxine 75 mcg daily, omeprazole 20
+mg daily, gabapentin 360 mg TID
+
+allergies: PCN (rash)
+
+social: Former smoker - quit 2010, approx 15 pk-yr. EtOH 2-3 glasses
+wine/wk. No marijuana use. Married. Not wc, no litigation.
+
+Ethnicity: Hispanic/Latina. Race: White, Preferred Language: English,
+also spanish.
+
+Vitals: Ht 5'5" Wt 142 lb BMI 23.6 BP 132/84
+
+Exam: Spurling + on R. R biceps 44/6, R wrist ext 4/5. Decreas!
+sensation R C6 dermatome. Reflexes 4+ R biceps/brachioradialis, 2+
+elsewhere. Hoffmann neg bilat.
+
+smaging: MRI C-spine 07/2626: C5/6 R paracentral disc protrusion w/
+moderate R foraminal stenosis. 6/7 broad-based disc osteophyte complex,
+od bilateral foraminal stenosis, loss of disc height and endplate
+spurring.
+
+Flex/ex XR: preserved motion at C5/6 (~9 deg), C6/7 ~2 deg, no
+instability.
+
+NDI 48%. VAS neck 6/10, arm 8/10.
+
+A/P: 58F with cervical radiculopathy R C6 from C5-6 HNP and C6-7
+spondylosis.
+
+Discussed options. Recommend HYBRID construct: 5-6 cervical disc
+arthroplasty + 6-7 ACDF (C6-7 too degenerated for arthroplasty).
+Risks/benefits reviewed incl dysphagia, hoarseness, adjacent segment
+Gisease, HO. Pt agrees. Will submit for prior auth.
+
+A. Vokshoor, MD
+
