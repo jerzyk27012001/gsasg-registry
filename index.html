@@ -720,6 +720,19 @@ body.ikfocus .burger{display:none !important}
 .ptabnote{margin:12px 0 4px !important;font-size:13px}
 .pclose{color:var(--crit);font-weight:550}
 table.tbl td{vertical-align:middle}
+/* ============================ after surgery ============================ */
+.cap3{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:820px){.cap3{grid-template-columns:1fr}}
+.cap3 .capt{min-height:130px}
+.afterrow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--grid);padding:14px 2px;font:inherit;color:inherit;cursor:pointer}
+.afterrow:hover{background:var(--surface-2)}
+.afterrow .who{flex:1;min-width:0}
+.afterrow .who small{display:block;color:var(--muted);font-size:12.5px}
+.afterlv{border-top:1px solid var(--grid);padding-top:4px;margin-top:6px}
+.udiline{font-size:13px;color:var(--warn);margin:6px 0 4px 82px}
+.udiline.ok{color:var(--ink-2)}
+.udiline code{font-size:12px;background:var(--surface-2);padding:1px 5px;border-radius:4px}
+@media (max-width:600px){.udiline{margin-left:0}}
 /* ============================ enroll (core) ============================ */
 .enbody{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;align-items:start}
 .enbody>.card{margin-bottom:16px}
@@ -2801,8 +2814,8 @@ function renderCases(){
       el('div',{class:'hint',style:'margin:0 0 6px'},'Added at the front desk. Open one to confirm the operation and save it to the registry.'),
       waiting.slice().reverse().map(it=>el('div',{class:'ikq'},
         el('div',{class:'who'}, el('b',{}, it.name? lastFirst(it.name) : 'Unnamed'),
-          el('small',{}, [it.dob, it.region, it.doctorInCharge].filter(Boolean).join(' · '))),
-        el('button',{class:'btn sm',type:'button',onclick:()=>intakeStartEnroll(it.id)},'Confirm and save')))) : null,
+          el('small',{}, [it.dob, it.region, it.doctorInCharge, it.surgeonConfirmed? 'operation confirmed' : 'operation not confirmed yet'].filter(Boolean).join(' · '))),
+        el('button',{class:'btn sm',type:'button',onclick:()=>intakeStartEnroll(it.id)},'Check and save')))) : null,
     el('div',{class:'row',style:'margin-bottom:14px'},
       el('div',{class:'chips'}, [['all','All regions'],['Cervical','Cervical'],['Lumbar','Lumbar']].map(([v,l])=>
         el('button',{class:'chip',type:'button','aria-pressed':String(caseFilter.region===v),
@@ -3871,8 +3884,8 @@ function newDraft(region='Cervical', seeded=false){
   /* Seed the first visit with a hybrid, because the hybrid case is the one no
      existing registry can represent — it should be the first thing anyone sees. */
   if(seeded && region==='Cervical'){
-    d.levels['C5-C6'] = {tx:'adr', device:'Mobi-C', udi:'(01)00887488012345(17)280412'};
-    d.levels['C6-C7'] = {tx:'fusion', device:'ACDF cage + plate', udi:'(01)00887488098765(17)280412'};
+    d.levels['C5-C6'] = {tx:'adr', device:'Mobi-C', udi:'(01)00887488012349(17)280412'};
+    d.levels['C6-C7'] = {tx:'fusion', device:'ACDF cage + plate', udi:'(01)00887488098763(17)280412'};
     d.dx = 'Cervical DDD with radiculopathy, C5-C6 and C6-C7';
     d.name = 'Maya Alvarez'; d.dob = '1979-03-14';
     d.sex='Female'; d.ethnicity = ETHNICITY[1];
@@ -4574,7 +4587,8 @@ async function saveDraftAsCase(){
       daysToDecision:null, outcome: draft.priorAuth==='Denied'? '' : (draft.priorAuth? 'Proceeded as planned' : '')},
     periop:{setting:draft.setting||'', dischargeHours:null,
       sameDay: draft.losNights? draft.losNights==='0' : null, losNights: draft.losNights||null,
-      intraopComplication: draft.ioComp||null, ed30:null, readmit30:null, readmit90:null},
+      intraopComplication: draft.ioComp||null, ebl: draft.ebl||null, ed30:null, readmit30:null, readmit90:null},
+    surgeonConfirmed: draft.intakeMeta && draft.intakeMeta.surgeonConfirmed || null,
     outsideCare:[],
     intakeImages: (draft.intakeImages||[]).map(x=>({...x})),
     contactPrefs: draft.intakeMeta? {textOk:draft.intakeMeta.textOk==='Yes', language:draft.intakeMeta.language||'English'} : null,
@@ -7114,7 +7128,7 @@ function newIntake(){
     doctorInCharge: scopedSurgeons()[0]||'', region:'', dx:'', symptomMonths:'',
     tobaccoStatus:'', tobaccoPackYears:'', alcoholStatus:'', cannabisStatus:'', comorbidities:[], meds:[],
     priorAuth:'', setting:'', surgery:{date:'', levels:{}},
-    ioComp:'', losNights:'', priorSpine:'', wcLit:'', comorbiditiesNo:[], diabetesInsulin:'',
+    ioComp:'', losNights:'', priorSpine:'', wcLit:'', comorbiditiesNo:[], diabetesInsulin:'', consentSigned:'', ebl:'',
     timepoint:'Pre-op', studyDate:'', images:[], docs:[], auto:{}};
 }
 function intakeLoad(){ try{ const s=localStorage.getItem(INTAKE_CUR_KEY); const o=s&&JSON.parse(s); return o&&o.id? Object.assign(newIntake(), o) : null; }catch(e){ return null; } }
@@ -7357,6 +7371,9 @@ function ikParseMore(t, out, put){
   const negCond = [];
   t.split(/[.;\n]+/).forEach(sent=>COND_RE.forEach(([name,re])=>{ const x=sent.match(re); if(x && ikNegated(sent,x.index) && !negCond.includes(name)) negCond.push(name); }));
   if(negCond.length) put('comorbiditiesNo', negCond, ikSentence(t,/\b(?:no|denies|denied|negative for|without)\b/i));
+  if((m=t.match(/blood loss\s*(?:of|was|:|-)?\s*(?:about |approximately |approx\.? |less than |under |minimal,? )?(\d+)\s*(?:ml|cc|milli-?liters?)/i))){
+    const n=+m[1]; put('ebl', n<50? '<50' : n<=100? '50-100' : n<=250? '100-250' : n<=500? '250-500' : '>500', m[0]);
+  }
   if(/\binsulin\b/i.test(t) && !/\b(?:no|not on|denies)\s+insulin/i.test(t)) put('diabetesInsulin','Yes', ikSentence(t,/insulin/i));
 }
 
@@ -7474,27 +7491,32 @@ const IK_SAMPLE_FHIR = JSON.stringify({resourceType:'Bundle', type:'collection',
 
 
 /* Put parsed values into the intake. A field the person already typed is kept. */
-function ikApply(found){
+function ikApply(found, target){
+  const T = target || intake;
+  T.auto = T.auto||{}; T.docs = T.docs||[];
   let filled=0, kept=0;
   Object.entries(found).forEach(([k,{v,src}])=>{
     if(Array.isArray(v)){
-      const before=(intake[k]||[]).length; intake[k]=[...new Set([...(intake[k]||[]), ...v])];
-      if(intake[k].length>before){ intake.auto[k]=src; filled++; } return;
+      const before=(T[k]||[]).length; T[k]=[...new Set([...(T[k]||[]), ...v])];
+      if(T[k].length>before){ T.auto[k]=src; filled++; } return;
     }
     if(k==='surgery'){
-      const S = intake.surgery = intake.surgery||{date:'',levels:{}}; let n=0;
-      Object.entries(v.levels||{}).forEach(([l,L])=>{ if(!S.levels[l]){ S.levels[l]={...L}; n++; } });
+      const S = T.surgery = T.surgery||{date:'',levels:{}}; let n=0;
+      Object.entries(v.levels||{}).forEach(([l,L])=>{
+        if(!S.levels[l]){ S.levels[l]={...L}; n++; }
+        else if(!S.levels[l].device && L.device && S.levels[l].tx===L.tx){ S.levels[l].device=L.device; n++; }
+      });
       if(v.date && !S.date){ S.date=v.date; n++; }
-      if(n){ intake.auto.surgery=src; filled++; } return;
+      if(n){ T.auto.surgery=src; filled++; } return;
     }
-    const cur=intake[k];
+    const cur=T[k];
     /* whatever is already there wins, whether typed or read from an earlier source */
     const filledAlready = cur!=null && String(cur).trim()!=='';
-    const isDefault = (k==='language' && cur==='English') || (k==='doctorInCharge' && !intake.auto[k] && !intake.docs.length);
+    const isDefault = (k==='language' && cur==='English') || (k==='doctorInCharge' && !T.auto[k] && !T.docs.length);
     if(filledAlready && !isDefault){ if(String(cur)!==v) kept++; return; }
-    intake[k]=v; intake.auto[k]=src; filled++;
+    T[k]=v; T.auto[k]=src; filled++;
   });
-  intakeSave();
+  if(T===intake) intakeSave();
   return {filled, kept};
 }
 
@@ -7878,6 +7900,7 @@ function renderIntake(){
           field('Symptom duration (months)','symptomMonths',{type:'number',inputmode:'numeric'}),
           field('Referring physician','referrer')),
         seg("Workers' compensation or litigation",'wcLit',['No','Yes']),
+        seg('Registry consent','consentSigned',[['Yes','Signed'],['No','Not yet']]),
         seg('Prior authorization','priorAuth',PA_RESULTS),
         seg('Setting of care','setting',SETTINGS)),
       surgeryCard(),
@@ -8061,6 +8084,10 @@ function renderIntake(){
 /* ---------- hand-off to Enroll case ---------- */
 function intakeStartEnroll(id){
   const it = intakeQueue().find(x=>x.id===id); if(!it){ toast('That patient is no longer in the queue'); return; }
+  draft = intakeToDraft(it); go('new');
+  toast('Filled from Add patient — '+(it.name||'patient'));
+}
+function intakeToDraft(it){
   const d = newDraft(it.region||'Cervical', false);
   ['name','dob','sexAtBirth','phone','email','address','heightCm','weightKg','ethnicity','race','payer','referrer','dx','symptomMonths']
     .forEach(k=>{ if(it[k]) d[k]=String(it[k]); });
@@ -8073,12 +8100,13 @@ function intakeStartEnroll(id){
   d.dxCat = dxCategory(it.dx);
   if((it.comorbidities||[]).length) d.comorbidities = [...it.comorbidities];
   if((it.meds||[]).length) d.meds = it.meds.map(a=>{ const r=DRUGS.find(x=>x[0]===a); return {agent:a, cls:r?r[1]:'', dose:'', unit:'', route:'', freq:'', start:''}; });
-  if(it.surgery){ Object.entries(it.surgery.levels||{}).forEach(([l,L])=>{ if(d.levels[l]) d.levels[l]={tx:L.tx, device:L.device||'', udi:''}; }); if(it.surgery.date) d.surgeryDate=it.surgery.date; }
-  d.consentSigned = '';
+  if(it.surgery){ Object.entries(it.surgery.levels||{}).forEach(([l,L])=>{ if(d.levels[l]) d.levels[l]={tx:L.tx, device:L.device||'', udi:L.udi||'', size:L.size||'', lot:L.lot||'', expiry:L.expiry||''}; }); if(it.surgery.date) d.surgeryDate=it.surgery.date; }
+  d.consentSigned = it.consentSigned||'';
+  d.ebl = it.ebl||'';
   d.mrn = it.mrn||''; d.intakeId = it.id; d.intakeImages = it.images||[];
-  d.intakeMeta = {textOk:it.textOk, language:it.language, by:it.by, sent:it.sent||it.created, site:it.site, autoFields:it.autoFields||[]};
-  draft = d; go('new');
-  toast('Filled from Add patient — '+(it.name||'patient'));
+  d.intakeMeta = {textOk:it.textOk, language:it.language, by:it.by, sent:it.sent||it.created, site:it.site, autoFields:it.autoFields||[],
+    surgeonConfirmed:it.surgeonConfirmed||null};
+  return d;
 }
 function intakeEnrollBanner(){
   const q = intakeVisibleQueue().filter(x=>!(draft && draft.intakeId===x.id));
@@ -8096,12 +8124,278 @@ function intakeEnrollBanner(){
           q.length>5? el('button',{class:'btn sec sm',type:'button',style:'margin:4px 0 0',onclick:()=>{ intakeStep=3; go('intake'); }},`+${q.length-5} more`) : null))) : null);
 }
 
+/* ============================ UDI ============================
+   Implant labels carry a UDI in one of two US-accredited formats:
+   GS1 (AI 01 = device identifier, 17 = expiry, 10 = lot, 21 = serial) and
+   HIBCC (+ labeler code, product code, unit of measure, then /$$… lot and
+   expiry, closed by a mod-43 check character). The reader below handles both,
+   in the bracketed print form and the raw form a scanner returns. */
+function ymd(s){ /* YYMMDD → YYYY-MM-DD, day 00 = end of month */
+  if(!/^\d{6}$/.test(s||'')) return '';
+  const y=2000+(+s.slice(0,2)), m=+s.slice(2,4); let d=+s.slice(4,6);
+  if(!m || m>12) return '';
+  if(!d) d=new Date(y,m,0).getDate();
+  return `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+}
+function gtinValid(g){
+  if(!/^\d{14}$/.test(g)) return false;
+  const sum=[...g.slice(0,13)].reduce((a,c,i)=>a+(+c)*(i%2? 1 : 3),0);
+  return (10-sum%10)%10 === +g[13];
+}
+const HIBC_SET='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ-. $/+%';
+function hibcCheck(s){ return HIBC_SET[[...s].reduce((a,c)=>a+Math.max(0,HIBC_SET.indexOf(c)),0)%43]; }
+function udiParse(raw){
+  let s=String(raw||'').trim().replace(/^\*|\*$/g,'').replace(/^\][A-Za-z]\d/,'');
+  if(!s) return null;
+  if(s[0]==='+'){
+    const body=s.slice(0,-1), chk=s.slice(-1);
+    const valid = hibcCheck(body)===chk;
+    const slash=body.indexOf('/');
+    const prim = slash>=0? body.slice(1,slash) : body.slice(1);
+    const sec  = slash>=0? body.slice(slash+1) : '';
+    const out={scheme:'HIBCC', raw:s, valid, lic:prim.slice(0,4), pcn:prim.slice(4,-1), uom:prim.slice(-1), lot:'', serial:'', expiry:''};
+    out.di = '+'+out.lic+out.pcn+out.uom;
+    if(sec.startsWith('$$')){
+      let r=sec.slice(2);
+      const f=r[0];
+      if(/[01]/.test(f) && /^\d{4}/.test(r)){ out.expiry = ymd(r.slice(2,4)+r.slice(0,2)+'00'); r=r.slice(4); }
+      else if(f==='2'){ const x=r.slice(1,7); out.expiry=ymd(x.slice(4,6)+x.slice(0,2)+x.slice(2,4)); r=r.slice(7); }
+      else if(f==='3'){ out.expiry=ymd(r.slice(1,7)); r=r.slice(7); }
+      else if(f==='4'){ out.expiry=ymd(r.slice(1,7)); r=r.slice(9); }
+      else if(f==='5'||f==='6'){ const y=2000+(+r.slice(1,3)), j=+r.slice(3,6); const dt=new Date(y,0,j); out.expiry=dt.toISOString().slice(0,10); r=r.slice(f==='5'? 6 : 8); }
+      else if(f==='7'){ r=r.slice(1); }
+      out.lot=r;
+    } else if(sec.startsWith('$+')) out.serial=sec.slice(2);
+    else if(sec.startsWith('$')) out.lot=sec.slice(1);
+    else if(sec && /^\d{5}/.test(sec)){ const y=2000+(+sec.slice(0,2)), j=+sec.slice(2,5); out.expiry=new Date(y,0,j).toISOString().slice(0,10); out.lot=sec.slice(5); }
+    return out;
+  }
+  const ai={};
+  if(/^\(\d{2,4}\)/.test(s)){ const re=/\((\d{2,4})\)([^(]*)/g; let m; while((m=re.exec(s))) ai[m[1]]=m[2].trim(); }
+  else {
+    const GS='\x1d'; let i=0; const FIX={'01':14,'11':6,'13':6,'15':6,'17':6};
+    s=s.replace(/[\u001d]/g,GS);
+    while(i<s.length){
+      if(s[i]===GS){ i++; continue; }
+      const k=s.substr(i,2); i+=2;
+      if(FIX[k]){ ai[k]=s.substr(i,FIX[k]); i+=FIX[k]; }
+      else if(k==='10'||k==='21'){ let j=s.indexOf(GS,i); if(j<0) j=s.length; ai[k]=s.slice(i,j).slice(0,20); i=j; }
+      else break;
+    }
+  }
+  if(!ai['01']) return null;
+  return {scheme:'GS1', raw:s, di:ai['01'], gtin:ai['01'], valid:gtinValid(ai['01']),
+    expiry:ymd(ai['17']), made:ymd(ai['11']), lot:ai['10']||'', serial:ai['21']||''};
+}
+/* Demo catalog: made-up identifiers standing in for an AccessGUDID lookup. */
+const UDI_CATALOG = [
+  {di:'00887488012349', device:'Mobi-C', tx:'adr', size:'15 × 17 mm, height 5 mm'},
+  {di:'00887488098763', device:'ACDF cage + plate', tx:'fusion', size:'14 × 12 mm, height 7 mm'},
+  {di:'07630031742117', device:'prodisc C Vivo', tx:'adr', size:'Medium, height 6 mm'},
+  {di:'00643169021457', device:'Prestige LP', tx:'adr', size:'7 × 16 mm'},
+  {di:'00888118401236', device:'M6-C', tx:'adr', size:'Medium, 6 mm'},
+  {di:'07630031742216', device:'prodisc L', tx:'adr', size:'Medium, 10 mm, 6° lordosis'},
+  {di:'+H123TOPS214', device:'TOPS System', tx:'facet', size:'Size 2, 14 mm'},
+  {di:'+H124CFLX121', device:'coflex', tx:'interspinous', size:'12 mm'},
+  {di:'+H125ACDF071', device:'ACDF cage + plate', tx:'fusion', size:'PEEK cage, height 7 mm'},
+];
+function udiLookup(p){
+  if(!p) return null;
+  const hit = UDI_CATALOG.find(x=>x.di===p.di);
+  return hit? {...hit, source:'demo catalog'} : null;
+}
+/* Live lookup in the FDA's AccessGUDID when the browser can reach it. */
+async function udiLookupLive(p){
+  try{
+    const r = await fetch('https://accessgudid.nlm.nih.gov/api/v3/devices/lookup.json?udi='+encodeURIComponent(p.raw));
+    if(!r.ok) return null;
+    const j = await r.json(); const dv = j && j.gudid && j.gudid.device;
+    if(!dv) return null;
+    return {device: dv.brandName || dv.deviceDescription || '', mfr: dv.companyName||'', size: dv.versionModelNumber||'', source:'AccessGUDID'};
+  }catch(e){ return null; }
+}
+/* Barcodes from a photo: the browser's own reader where it exists, otherwise ZXing
+   (loaded on first use). Implant labels use GS1 DataMatrix, GS1-128 or HIBC Code 128/39. */
+async function ikScan(file){
+  if('BarcodeDetector' in window){
+    try{
+      const det = new window.BarcodeDetector({formats:['data_matrix','code_128','code_39','qr_code']});
+      const bmp = await createImageBitmap(file);
+      const res = await det.detect(bmp);
+      if(res.length) return res.map(r=>r.rawValue);
+    }catch(e){}
+  }
+  if(!window.ZXing) await ikScript('https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js');
+  const url = URL.createObjectURL(file);
+  try{
+    const img = new Image(); img.src=url; await img.decode();
+    const hints = new Map(); hints.set(window.ZXing.DecodeHintType.TRY_HARDER, true);
+    const reader = new window.ZXing.BrowserMultiFormatReader(hints);
+    const r = await reader.decodeFromImageElement(img);
+    return r? [r.getText()] : [];
+  } finally { URL.revokeObjectURL(url); }
+}
+
+/* ============================ AFTER SURGERY ============================
+   The surgeon's only job: confirm what was done where. Patients come from the
+   Add patient queue. Dictate or photograph the op note, scan the implant
+   stickers, check, Confirm. If nothing else is missing the case is saved to the
+   registry straight away; otherwise it waits for the coordinator. */
+const EBL_OPTS = [['<50','Under 50 mL'],['50-100','50–100'],['100-250','100–250'],['250-500','250–500'],['>500','Over 500']];
+let afterId = null, afterMsg = null;
+/* the sample stickers match the sample dictation: a Mobi-C (GS1) and an ACDF cage (HIBCC) */
+const IK_SAMPLE_STICKERS = ['(01)00887488012349(17)290430(10)MC24117(21)A0459', '+H125ACDF071/$$3290630PK5530'];
+function afterQueue(){
+  return intakeVisibleQueue().filter(x=>!x.surgeonConfirmed)
+    .sort((a,b)=>String((a.surgery||{}).date||'9').localeCompare(String((b.surgery||{}).date||'9')));
+}
+function renderAfterSurgery(){
+  const q = afterQueue();
+  const it = afterId && intakeQueue().find(x=>x.id===afterId);
+  if(!it){
+    afterId=null;
+    const mine = q.filter(x=>!isINI() && currentUser.name.includes(x.doctorInCharge||'~'));
+    return el('div',{class:'ik'},
+      afterMsg? el('div',{class:'banner',style:'margin-bottom:14px'}, el('span',{html:ICON.check}), el('div',{}, afterMsg)) : null,
+      el('div',{class:'card'},
+        el('h3',{},'Cases to confirm'),
+        el('p',{class:'lead'},'Patients added at the front desk whose operation has not been confirmed yet. Tap one, then dictate or snap the op note and scan the implant stickers.'),
+        q.length? [...mine, ...q.filter(x=>!mine.includes(x))].map(x=>el('button',{type:'button',class:'afterrow',onclick:()=>{ afterId=x.id; afterMsg=null; go('surgery'); }},
+          el('div',{class:'who'}, el('b',{}, x.name? lastFirst(x.name) : 'Unnamed'),
+            el('small',{}, [x.dob, x.region, x.doctorInCharge, (x.surgery||{}).date? 'surgery '+x.surgery.date : 'surgery date not set'].filter(Boolean).join(' · '))),
+          el('span',{class:'btn sm'},'Confirm'))) : el('div',{class:'hint'},'Nothing to confirm. Patients appear here after the front desk adds them.')));
+  }
+
+  it.surgery = it.surgery || {date:'', levels:{}};
+  if(!it.surgery.date) it.surgery.date = new Date().toISOString().slice(0,10);
+  it.auto = it.auto || {}; it.docs = it.docs || [];
+  const S = it.surgery;
+  const save = () => { const qq=intakeQueue(); const i=qq.findIndex(x=>x.id===it.id); if(i>=0){ qq[i]=it; intakeQueueSet(qq); } };
+  const region = it.region || 'Cervical';
+  const lv = region==='Lumbar'? LUMB : CERV;
+  const status = el('div',{class:'hint',style:'min-height:18px;margin:10px 0 0;font-size:13.5px'});
+  const wrap = el('div',{class:'ik'});
+
+  const runText = (txt, src) => {
+    const r = ikApply(ikParse(txt), it); it.docs.push({name:src, at:new Date().toISOString()});
+    save(); status.textContent = r.filled? `Read ${src}: filled ${r.filled} item${r.filled===1?'':'s'}.` : `Read ${src}: nothing new.`; draw();
+  };
+  const assignUdi = (p, info) => {
+    const want = info && info.tx;
+    const open = Object.entries(S.levels).filter(([,L])=>!L.udi);
+    let target = open.find(([,L])=>info && L.device===info.device) || open.find(([,L])=>want && L.tx===want);
+    if(!target && open.length===1 && (!want || open[0][1].tx===want)) target = open[0];
+    if(!target){ pendingUdi = {p, info}; draw(); return; }
+    setUdi(target[0], p, info);
+  };
+  const setUdi = (l, p, info) => {
+    const L = S.levels[l];
+    L.udi = p.raw; L.udiScheme = p.scheme; L.lot = p.lot||''; L.expiry = p.expiry||'';
+    if(info){ if(info.device) L.device = info.device; if(info.size) L.size = info.size; if(info.tx && L.tx==='none') L.tx = info.tx; }
+    pendingUdi = null; save(); draw();
+    status.textContent = `${p.scheme} UDI read${info? ': '+info.device+(info.size? ', '+info.size : '') : ''} → ${l}${p.valid? '' : ' (check digit did not match — rescan)'}`;
+  };
+  let pendingUdi = null;
+  const readUdi = async raw => {
+    const p = udiParse(raw);
+    if(!p){ status.textContent = 'That barcode is not a UDI. Scan the label with the device identifier.'; return; }
+    const info = udiLookup(p) || await udiLookupLive(p);
+    assignUdi(p, info);
+  };
+  const scanPhotos = fs => (async()=>{
+    for(const f of fs){
+      status.textContent = 'Reading the barcode…';
+      try{ const codes = await ikScan(f); if(!codes.length){ status.textContent='No barcode found in that photo. Hold the sticker flat and fill the frame.'; continue; } for(const c of codes) await readUdi(c); }
+      catch(e){ status.textContent = 'Could not read barcodes here ('+(e.message||e)+').'; }
+    }
+  })();
+  let rec = null;
+  const dictate = () => {
+    if(rec){ try{ rec.stop(); }catch(e){} return; }
+    rec = ikDictate(()=>{}, (err, fin)=>{ rec=null; if(fin && fin.trim()) runText(fin,'dictation'); else { if(err && err!=='no-speech' && err!=='aborted') status.textContent='Microphone not available here. Use Safari on the iPad, or the sample.'; draw(); } });
+    if(!rec){ status.textContent='This browser cannot take dictation. Use the photo of the op note instead.'; return; }
+    draw();
+  };
+  const pick = (accept, multiple, cb) => { const inp=el('input',{type:'file',accept,style:'display:none'}); if(multiple) inp.multiple=true;
+    inp.addEventListener('change',()=>{ const fs=[...(inp.files||[])]; inp.remove(); if(fs.length) cb(fs); }); document.body.append(inp); inp.click(); };
+  const segBtns = (key, opts, obj=it) => el('div',{class:'seg'}, opts.map(o=>{ const [v,t]=Array.isArray(o)? o : [o,o];
+    return el('button',{type:'button','aria-pressed':String(obj[key]===v),onclick:()=>{ obj[key]=v; save(); draw(); }}, t); }));
+
+  function draw(){
+    wrap.innerHTML='';
+    const on = Object.entries(S.levels).filter(([l,L])=>lv.includes(l) && L.tx!=='none');
+    const needDev = on.filter(([,L])=>deviceList(L.tx,region).length && !L.device).map(([l])=>l);
+    const missing = [!on.length && 'levels', needDev.length && 'device at '+needDev.join(', '), !it.ioComp && 'complications', !it.losNights && 'length of stay'].filter(Boolean);
+    const svg = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+    ikAppend(wrap,
+      el('div',{class:'row',style:'margin-bottom:12px'},
+        el('button',{class:'btn sec sm',type:'button',onclick:()=>{ afterId=null; go('surgery'); }},'← Cases to confirm'),
+        el('div',{style:'flex:1;min-width:0'}, el('div',{style:'font-size:20px;font-weight:650'}, it.name? lastFirst(it.name) : 'Unnamed'),
+          el('div',{class:'hint',style:'margin:0'}, [it.dob, region, it.doctorInCharge].filter(Boolean).join(' · ')))),
+      el('div',{class:'cap cap3'},
+        el('button',{type:'button',class:'capt'+(rec?' rec':''),onclick:dictate}, el('span',{html:svg(rec? '<rect x="7" y="7" width="10" height="10" rx="2"/>' : '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21"/>')}),
+          el('b',{}, rec? 'Stop and read' : 'Dictate the op note'), el('span',{class:'capsub'}, rec? 'Listening…' : 'Levels, implants, complications, discharge')),
+        el('button',{type:'button',class:'capt',onclick:()=>pick('image/*,application/pdf',false,async fs=>{ status.textContent='Reading the op note…'; try{ const f=fs[0]; const isPdf=/pdf/.test(f.type)||/\.pdf$/i.test(f.name); runText(isPdf? await ikPdf(f) : await ikOcr(f), 'op note photo'); }catch(e){ status.textContent='Could not read that file here.'; } })},
+          el('span',{html:svg('<rect x="3" y="6" width="18" height="14" rx="2.5"/><path d="M8.5 6l1.4-2.2h4.2L15.5 6"/><circle cx="12" cy="13" r="3.6"/>')}), el('b',{},'Photo of the op note'), el('span',{class:'capsub'},'Or the PDF from the EHR')),
+        el('button',{type:'button',class:'capt',onclick:()=>pick('image/*',true,scanPhotos)},
+          el('span',{html:svg('<path d="M4 7V5a1 1 0 011-1h2M17 4h2a1 1 0 011 1v2M20 17v2a1 1 0 01-1 1h-2M7 20H5a1 1 0 01-1-1v-2"/><path d="M8 8v8M11 8v8M14 8v8M16.5 8v8"/>')}), el('b',{},'Scan implant stickers'), el('span',{class:'capsub'},'Photo of the sticker sheet; UDIs fill in'))),
+      status,
+      el('div',{class:'capdemo'}, el('span',{class:'hint',style:'margin:0'},'Demo:'),
+        el('button',{class:'btn sec sm',type:'button',onclick:()=>runText(IK_SAMPLE_DICT,'sample dictation')},'Try a sample dictation'),
+        el('button',{class:'btn sec sm',type:'button',onclick:async()=>{ for(const s of IK_SAMPLE_STICKERS) await readUdi(s.startsWith('+')? s+hibcCheck(s) : s); }},'Try sample stickers')),
+      pendingUdi? el('div',{class:'banner',style:'margin:12px 0'}, el('span',{html:ICON.info}),
+        el('div',{style:'flex:1'}, el('b',{},'Which level is this implant? '), (pendingUdi.info? pendingUdi.info.device : pendingUdi.p.di),
+          el('div',{class:'chips',style:'margin-top:8px'}, on.map(([l])=>el('button',{type:'button',class:'chip',onclick:()=>setUdi(l,pendingUdi.p,pendingUdi.info)}, l))))) : null,
+      el('div',{class:'card',style:'margin-top:14px'},
+        el('h3',{},'Operation'),
+        el('div',{class:'chips',style:'margin:10px 0 6px'}, lv.map(l=>el('button',{type:'button',class:'chip','aria-pressed':String(!!(S.levels[l] && S.levels[l].tx!=='none')),
+          onclick:()=>{ if(S.levels[l] && S.levels[l].tx!=='none') delete S.levels[l]; else S.levels[l]={tx:'adr',device:''}; save(); draw(); }}, l))),
+        on.map(([l,L])=>el('div',{class:'afterlv'},
+          el('div',{class:'svrow'}, el('b',{},l),
+            el('select',{class:'inp','aria-label':'Procedure at '+l,onchange:e=>{ L.tx=e.target.value; L.device=''; save(); draw(); }},
+              TX_ORDER.filter(k=>k!=='none').map(k=>el('option',{value:k,selected:L.tx===k?'selected':null},TX[k].label))),
+            deviceList(L.tx,region).length
+              ? el('select',{class:'inp','aria-label':'Device at '+l,onchange:e=>{ L.device=e.target.value; save(); draw(); }},
+                  el('option',{value:''},'Device…'), deviceList(L.tx,region).map(([n,mf])=>el('option',{value:n,selected:L.device===n?'selected':null}, mf&&mf!=='—'? `${n} — ${mf}`:n)))
+              : el('span',{class:'hint',style:'margin:0'},'No device')),
+          deviceList(L.tx,region).length ? el('div',{class:'udiline'+(L.udi?' ok':'')},
+            L.udi ? [el('b',{},'UDI '), el('code',{}, L.udi), L.size? el('span',{},' · '+L.size) : null, L.lot? el('span',{},' · lot '+L.lot) : null, L.expiry? el('span',{},' · exp '+L.expiry) : null]
+                  : el('span',{},'No UDI yet — scan the sticker')) : null)),
+        el('div',{class:'g2',style:'margin-top:16px'},
+          el('div',{class:'f'}, el('span',{class:'lab'},'Date of surgery'), el('input',{class:'inp',type:'date',value:S.date,onchange:e=>{ S.date=e.target.value; save(); }})),
+          el('div',{})),
+        el('div',{class:'f'}, el('span',{class:'lab'},'Intra-operative complications'), segBtns('ioComp', IO_COMP)),
+        el('div',{class:'f'}, el('span',{class:'lab'},'Blood loss (mL)'), segBtns('ebl', EBL_OPTS)),
+        el('div',{class:'f'}, el('span',{class:'lab'},'Length of stay'), segBtns('losNights', LOS_OPTS))),
+      el('div',{class:'ikbar'}, el('div',{class:'in'},
+        el('div',{class:'msg'}, missing.length? 'Still needed: '+missing.join(', ') : 'Ready to confirm'),
+        el('button',{class:'btn',type:'button',disabled:missing.length? 'disabled' : null,onclick:confirmOp},'Confirm operation'))));
+  }
+  async function confirmOp(){
+    it.surgeonConfirmed = {by: currentUser.name, at: new Date().toISOString()};
+    save();
+    const d = intakeToDraft(it);
+    const miss = enrollMissing(d);
+    afterId = null;
+    if(!miss.length){
+      draft = d; await saveDraftAsCase();
+      toast('Saved to the registry — '+(it.name||'patient'));
+    } else {
+      afterMsg = `${it.name||'The patient'}: operation confirmed. The coordinator will finish ${miss.map(x=>x.label.toLowerCase()).join(', ')}.`;
+      go('surgery');
+    }
+  }
+  draw();
+  return wrap;
+}
+
 /* ============================ router ============================ */
 const SCREENS = {
   pitch: {title:'MPSR', crumb:'The case for a motion preservation registry', icon:'info', nav:'The case', render:renderPitch, extra:true},
   dash:  {title:'Dashboard', crumb:'Site and registry-wide overview', icon:'dash', nav:'Overview', render:renderDashboard, iniOnly:true},
   cases: {title:'Patients', crumb:'Everyone enrolled in the registry', icon:'list', nav:'Patients', render:renderCases},
   case:  {title:'Patient record', crumb:'Choose a section, then the detail you need', icon:'list', hidden:true, render:renderCase},
+  surgery:{title:'After surgery', crumb:'Confirm what was done where: dictate, snap, scan, confirm', icon:'check', nav:'After surgery', render:renderAfterSurgery},
   intake:{title:'Add patient', crumb:'From a photo, an EHR file, your voice or pasted text', icon:'tablet', nav:'Add patient', render:renderIntake},
   new:   {title:'Enroll', crumb:'Core dataset: check the summary, fill what is missing, save', icon:'plus', nav:'Enroll', render:renderEnroll},
   newfull:{title:'Enrollment — full form', crumb:'Optional details', icon:'plus', hidden:true, render:renderNew},
@@ -8126,7 +8420,7 @@ const SCREENS = {
    section. Analysis and pitch screens stay in the demo behind a switch that is
    off by default. */
 const NAV_SECTIONS = [
-  {label:'Patients', keys:['intake','cases']},
+  {label:'Patients', keys:['intake','surgery','cases']},
   {label:'Registry admin', ini:true, keys:['dash','proms','radio','quality','sites','users','reports']},
   {label:'Demo extras', extras:true, keys:['pitch','epro','bench','risk','access','dose','cohort','planner','model']},
 ];
@@ -8138,6 +8432,7 @@ function buildNav(){
   const q=dueNow().length;
   const oq=allQueries().filter(x=>x.status==='Open').length;
   const iq=intakeVisibleQueue().length;
+  const sq=afterQueue().length;
   NAV_SECTIONS.forEach(sec=>{
     if(sec.ini && !isINI()) return;
     if(sec.extras && !demoExtras && !sec.keys.includes(current)) return;
@@ -8151,7 +8446,8 @@ function buildNav(){
         html:ICON[s.icon]+`<span>${esc(label)}</span>`
           +(k==='proms'&&q?`<span class="pill">${q}</span>`:'')
           +(k==='quality'&&oq?`<span class="pill">${oq}</span>`:'')
-          +(k==='intake'&&iq?`<span class="pill" style="background:var(--s3)">${iq}</span>`:'')}));
+          +(k==='intake'&&iq?`<span class="pill" style="background:var(--s3)">${iq}</span>`:'')
+          +(k==='surgery'&&sq?`<span class="pill">${sq}</span>`:'')}));
     });
   });
 }

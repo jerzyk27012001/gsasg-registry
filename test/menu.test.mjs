@@ -13,7 +13,7 @@ const as=pred=>{ w.eval(`currentUser = ACCOUNTS.find(${pred}); applyScope(); pai
 
 const site = as(`a=>a.id==='site1'`);
 ok(site.length<=3, 'site surgeon sees at most three menu items', site.join(' | '));
-ok(JSON.stringify(site)===JSON.stringify(['Add patient','My patients']), 'and they are Add patient and My patients');
+ok(JSON.stringify(site)===JSON.stringify(['Add patient','After surgery','My patients']), 'and they are Add patient, After surgery and My patients');
 ok(d.querySelector('#scTitle').textContent==='My patients', 'site surgeon lands on My patients');
 for(const k of ['dash','proms','radio','quality','sites','users','reports']){
   w.go(k); if(w.eval('current')!=='cases'){ ok(false, `${k} is closed to site accounts`, w.eval('current')); }

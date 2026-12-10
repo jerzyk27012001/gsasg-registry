@@ -18,8 +18,8 @@ ev(`localStorage.clear(); intakeQueueSet([]); intake=newIntake(); ikApply(ikPars
     const q=intakeQueue(); q.push({...JSON.parse(JSON.stringify(intake)), sent:new Date().toISOString()}); intakeQueueSet(q);`);
 const before = ev('ALL_CASES.length');
 w.go('cases');
-click(btn('Confirm and save'));
-ok(ev('current')==='new' && /Filled from Add patient/.test(d.querySelector('#content').textContent), 'My patients → Confirm and save opens the core form, filled');
+click(btn('Check and save'));
+ok(ev('current')==='new' && /Filled from Add patient/.test(d.querySelector('#content').textContent), 'My patients → Check and save opens the core form, filled');
 const miss = ev('enrollMissing(draft).map(x=>x.label)');
 ok(JSON.stringify(miss)===JSON.stringify(['Signed consent']), 'only signed consent is left', miss.join(', '));
 ok(d.querySelectorAll('.ensec').length===5 && d.querySelectorAll('.ensec dl').length===4, 'complete sections show as a summary; consent is open');

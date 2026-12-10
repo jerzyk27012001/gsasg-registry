@@ -10,7 +10,8 @@
     "test:intake": "node test/intake.test.mjs",
     "test:hub": "node test/hub.test.mjs",
     "test:menu": "node test/menu.test.mjs",
-    "test:enroll": "node test/enroll.test.mjs"
+    "test:enroll": "node test/enroll.test.mjs",
+    "test:surgery": "node test/surgery.test.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.2.17",
