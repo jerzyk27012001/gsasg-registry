@@ -180,6 +180,8 @@ let pick=null; w.HTMLInputElement.prototype.click=function(){ pick={accept:this.
 [...d.querySelectorAll('#content .cap > *')].find(x=>x.textContent.includes('Take photos')).click();
 await new Promise(r=>setTimeout(r,50));
 ok(pick && pick.capture==='environment' && pick.accept==='image/*', 'Take photos falls back to the camera app where the page cannot open the camera', JSON.stringify(pick));
+[...d.querySelectorAll('#content .cap > *')].find(x=>x.textContent.includes('Choose photos')).click();
+ok(pick && !pick.capture && pick.accept==='image/*' && pick.multiple, 'Choose photos opens the gallery, several at once', JSON.stringify(pick));
 [...d.querySelectorAll('#content .cap > *')].find(x=>x.textContent.includes('Upload files')).click();
 ok(pick && !pick.capture && /\.pdf/.test(pick.accept), 'Upload files opens files and the gallery');
 /* no speech recognition (Samsung Internet): the box opens for the keyboard microphone */
