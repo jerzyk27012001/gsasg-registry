@@ -1,0 +1,37 @@
+/* ============================ tokens ============================ */
+:root{
+  color-scheme: light;
+  /* Institute of Neuro Innovation palette: ground #081923, mint #3FD7A7, cyan #44AFBE */
+  --page:#f2f6f5; --surface:#fbfdfc; --surface-2:#ffffff;
+  --ink:#06181f; --ink-2:#41565c; --muted:#7a9093;
+  --grid:#dee8e7; --baseline:#bfcecd; --border:rgba(6,24,31,0.12);
+  --s1:#11936f; --s2:#c85a22; --s3:#2a7cb5; --s4:#956f08;
+  --good:#11936f; --warn:#b07d06; --serious:#c85a22; --crit:#c23b33;
+  --ok-text:#0a6b50;
+  --mint:#0e8f6b; --cyan:#2e8c9e; --ini:#081923;
+  --nav:#081923; --nav-ink:#e6f0ef; --nav-muted:#7e9a9c;
+  --r:8px; --r-sm:5px;
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --page:#081923; --surface:#0d222d; --surface-2:#122a35;
+  --ink:#eaf3f2; --ink-2:#a9c2c3; --muted:#7a9699;
+  --grid:#16303b; --baseline:#24424e; --border:rgba(255,255,255,0.10);
+  --s1:#1aa07a; --s2:#d9622e; --s3:#4192cc; --s4:#ad800e;
+  --good:#1aa07a; --warn:#c9950f; --serious:#d9622e; --crit:#d9534a;
+  --ok-text:#35c79b;
+  --mint:#3fd7a7; --cyan:#44afbe; --ini:#081923;
+  --nav:#050f16; --nav-ink:#e6f0ef; --nav-muted:#7e9a9c;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--page); color:var(--ink);
+  font:14px/1.5 "Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.serif{font-family:"Lora",Georgia,"Times New Roman",serif}
+button,input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3,h4{margin:0;font-weight:600;letter-spacing:-0.01em}
+a{color:var(--s1)}
+

@@ -1,0 +1,381 @@
+/* ---------- reading a document ---------- */
+function ikIso(y,mo,d){
+  const ty=new Date().getFullYear();
+  if(!(mo>=1&&mo<=12&&d>=1&&d<=31&&y>1900&&y<=ty)) return null;
+  return `${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+}
+function ikDate(s){
+  s=String(s||'').trim(); let m;
+  if((m=s.match(/^(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})$/))) return ikIso(+m[1],+m[2],+m[3]);
+  if((m=s.match(/^(\d{4})(\d{2})(\d{2})$/))) return ikIso(+m[1],+m[2],+m[3]);
+  if((m=s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/))){
+    let y=+m[3]; if(y<100) y += y>(new Date().getFullYear()%100)? 1900 : 2000;
+    return ikIso(y,+m[1],+m[2]);
+  }
+  const d=new Date(s.replace(/\./g,''));
+  return isNaN(d)? null : ikIso(d.getFullYear(),d.getMonth()+1,d.getDate());
+}
+function ikPayer(s){
+  const x=String(s).toLowerCase();
+  if(/medicare\s+advantage|\bmapd?\b|advantage/.test(x)) return 'Medicare Advantage';
+  if(/medicare/.test(x)) return 'Medicare';
+  if(/medicaid|medi-cal/.test(x)) return 'Medicaid';
+  if(/worker|\bwc\b|work comp/.test(x)) return "Workers' compensation";
+  if(/\bva\b|tricare|veteran/.test(x)) return 'VA / TRICARE';
+  if(/self[- ]?pay|uninsured|\bcash\b/.test(x)) return 'Self-pay';
+  return 'Commercial';
+}
+function ikRace(s){
+  const x=String(s).toLowerCase();
+  if(/more than one|multi|two or more|mixed/.test(x)) return RACE[5];
+  if(/hawaii|pacific/.test(x)) return RACE[3];
+  if(/american indian|alaska/.test(x)) return RACE[0];
+  if(/black|african/.test(x)) return RACE[2];
+  if(/asian/.test(x)) return RACE[1];
+  if(/white|caucasian/.test(x)) return RACE[4];
+  return RACE[6];
+}
+/* Returns {field: {v, src}} for everything it can find. Labelled lines win
+   over free text, and the first match of each field is kept. */
+function ikParse(text){
+  const t=String(text||'').replace(/\r/g,'').replace(/(\d)(st|nd|rd|th)\b/gi,'$1');
+  const out={}; let m;
+  const put=(k,v,src)=>{ if(v==null || (typeof v==='string' && v.trim()==='') || (k in out)) return;
+    out[k]={v: typeof v==='string'? v.trim() : v, src:String(src||'').replace(/\s+/g,' ').trim().slice(0,110)}; };
+  const END='(?=\\s{2,}|\\t|$)';
+  const lab=(re)=>t.match(re);
+
+  if((m=lab(new RegExp('(?:^|\\n)\\s*(?:patient(?:\\s+name)?|name)\\s*[:\\-]\\s*([^\\n]+?)'+END,'im')))){
+    let n=m[1].replace(/\s+(?:DOB|D\.O\.B|Sex|MRN|Age)\b.*$/i,'').trim();
+    if(n.includes(',')){ const [last,...rest]=n.split(','); n=(rest.join(' ').trim()+' '+last.trim()).trim(); }
+    n=n.replace(/\b([A-Z])([A-Z'\-]{1,})\b/g,(x,a,b)=>a+b.toLowerCase());
+    if(/[A-Za-z]/.test(n)) put('name',n,m[0]);
+  }
+  if((m=lab(/\b(?:DOB|D\.O\.B\.?|date\s+of\s+birth|birth\s*date)\s*[:\-]?\s*(\d{1,4}[\/\-.]\d{1,2}[\/\-.]\d{1,4}|[A-Za-z]{3,9}\.?\s+\d{1,2},?\s+\d{4})/i))){
+    const d=ikDate(m[1]); if(d) put('dob',d,m[0]);
+  }
+  if((m=lab(/\b(?:sex|gender)\s*[:\-]\s*(male|female|m|f)\b/i))) put('sexAtBirth',/^m/i.test(m[1])?'Male':'Female',m[0]);
+  else if((m=lab(/\b\d{1,3}[- ](?:year|yr)s?[- ]old\s+(male|female|man|woman|gentleman|lady)\b/i)))
+    put('sexAtBirth',/^(male|man|gentleman)$/i.test(m[1])?'Male':'Female',m[0]);
+  if((m=lab(/\b(?:MRN|medical\s+record\s+(?:no\.?|number|#)|chart\s*(?:no\.?|#|number))\s*[:#\-]?\s*([A-Z0-9][A-Z0-9\-]{3,})/i))) put('mrn',m[1],m[0]);
+  if((m=lab(/\b(?:mobile|cell|phone|tel(?:ephone)?|home\s+phone)\s*[:#\-]?\s*(\(?\d{3}\)?[\s.\-]?\d{3}[\s.\-]?\d{4})\b/i))) put('phone',m[1],m[0]);
+  else {
+    const line=t.split('\n').find(l=>!/fax/i.test(l) && /\(?\b\d{3}\)?[\s.\-]\d{3}[\s.\-]\d{4}\b/.test(l));
+    if(line) put('phone',line.match(/\(?\b\d{3}\)?[\s.\-]\d{3}[\s.\-]\d{4}\b/)[0],line);
+  }
+  if((m=lab(/[A-Z0-9._%+\-]+@[A-Z0-9.\-]+\.[A-Z]{2,}/i))) put('email',m[0],m[0]);
+  if((m=lab(/\baddress\s*[:\-]\s*([^\n]+)/i))) put('address',m[1].trim(),m[0]);
+  if((m=lab(/\b(?:height|ht)\.?\s*[:\-]?\s*(\d)\s*(?:'|’|ft\.?|feet)\s*(\d{1,2})?/i))){
+    const cm=((+m[1])*12+(+(m[2]||0)))*2.54; if(cm>100&&cm<230) put('heightCm',cm.toFixed(1),m[0]);
+  } else if((m=lab(/\b(?:height|ht)\.?\s*[:\-]?\s*(\d{2,3}(?:\.\d+)?)\s*(cm|in(?:ches)?)\b/i))){
+    const cm=/^in/i.test(m[2])? (+m[1])*2.54 : +m[1]; if(cm>100&&cm<230) put('heightCm',cm.toFixed(1),m[0]);
+  }
+  if((m=lab(/\b(?:weight|wt)\.?\s*[:\-]?\s*(\d{2,3}(?:\.\d+)?)\s*(lbs?|pounds|kg)\b/i))){
+    const kg=/^kg/i.test(m[2])? +m[1] : (+m[1])*0.45359237; if(kg>25&&kg<300) put('weightKg',kg.toFixed(1),m[0]);
+  }
+  if((m=lab(new RegExp('\\b(?:primary\\s+)?(?:insurance|payer|carrier)\\s*[:\\-]\\s*([^\\n]+?)'+END,'im')))) put('payer',ikPayer(m[1]),m[0]);
+  if((m=lab(new RegExp('\\b(?:referred\\s+by|referring\\s+(?:physician|provider|doctor|md))\\s*[:\\-]?\\s*([^\\n]+?)'+END,'im')))) put('referrer',m[1],m[0]);
+  if((m=lab(new RegExp('\\bethnicity\\s*[:\\-]\\s*([^\\n]+?)'+END,'im')))){
+    const x=m[1].toLowerCase();
+    put('ethnicity', /not\s+hisp|non[- ]?hisp/.test(x)? ETHNICITY[1] : /hispanic|latin/.test(x)? ETHNICITY[0] : ETHNICITY[2], m[0]);
+  }
+  if((m=lab(new RegExp('\\brace\\s*[:\\-]\\s*([^\\n]+?)'+END,'im')))) put('race',ikRace(m[1]),m[0]);
+  if((m=lab(/\b(?:preferred\s+)?language\s*[:\-]\s*([A-Za-z]+)/i)))
+    put('language', /^eng/i.test(m[1])?'English' : /^(span|esp)/i.test(m[1])?'Spanish':'Other', m[0]);
+  const cer=t.match(/cervical|\bneck\b|myelopath|\bC[2-7]\s*[-–\/]\s*(?:C[3-7]|T1)\b/gi)||[];
+  const lum=t.match(/lumbar|low back|sciatica|\bL[1-5]\s*[-–\/]\s*(?:L[2-5]|S1)\b/gi)||[];
+  if(cer.length||lum.length){
+    const r = cer.length>=lum.length? 'Cervical' : 'Lumbar';
+    put('region', r, 'mentions: '+[...new Set((r==='Cervical'?cer:lum).slice(0,4))].join(', '));
+  }
+  if((m=lab(/\b(?:reason\s+for\s+(?:referral|visit)|diagnos[ie]s|assessment|impression|chief\s+complaint)\s*[:\-]\s*([^\n]+)/i)))
+    put('dx', m[1].trim().replace(/\.$/,'').slice(0,160), m[0]);
+  if((m=lab(/\bsymptom\s+duration\s*[:\-]\s*(\d+(?:\.\d+)?)\s*(weeks?|months?|years?)/i)) ||
+     (m=lab(/\b(\d+(?:\.\d+)?)[- ](weeks?|months?|years?)\s+(?:of|history\s+of)\s+[^.\n]{0,40}?(?:pain|symptom|numbness|weakness|radicul|tingling)/i))){
+    const n=+m[1], u=m[2].toLowerCase();
+    const mo = /^w/.test(u)? Math.max(1,Math.round(n/4.35)) : /^y/.test(u)? Math.round(n*12) : Math.round(n);
+    put('symptomMonths', String(mo), m[0]);
+  }
+  ikParseMore(t, out, put);
+  return out;
+}
+/* Operation, health history and coverage, read from free text or dictation. */
+function ikSentence(t, re){ const s=t.split(/[.;\n]+/).find(x=>re.test(x)); return s? s.trim() : ''; }
+function ikNegated(sentence, idx){ return /\b(no|denies|denied|negative for|without|not|never had)\b[^,]*$/i.test(sentence.slice(Math.max(0,idx-40), idx)); }
+const IK_TXK = [
+  ['facet', /\bTOPS\b|facet arthroplasty|facet replacement/i],
+  ['interspinous', /coflex|interspinous/i],
+  ['dynamic', /dynesys|dynamic stabili[sz]ation|\bDSS\b|cosmic/i],
+  ['adr', /disc replacement|disc arthroplasty|arthroplasty|\bADR\b|\bTDR\b|\bCDA\b|\bTDA\b|mobi-?\s?c\b|prestige|prodisc|\bM6\b|simplify disc|secure-?c|baguera|activ-?l/i],
+  ['fusion', /fusion|arthrodesis|\bACDF\b|\bTLIF\b|\bALIF\b|\bLLIF\b|\bPLIF\b|\bXLIF\b|interbody|\bcage\b/i],
+  ['decomp', /laminectomy|laminotomy|foraminotomy|decompression|discectomy/i],
+];
+function ikDevice(tx, region, seg){
+  const esc_ = s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/[- ]/g,'[-\\s]?');
+  const hit = deviceList(tx, region).find(([n])=>new RegExp(esc_(n),'i').test(seg));
+  if(hit) return hit[0];
+  if(tx==='fusion'){
+    if(region==='Cervical') return 'ACDF cage + plate';
+    if(/\bALIF\b|anterior lumbar/i.test(seg)) return /stand-?\s?alone/i.test(seg)? 'Standalone ALIF' : 'ALIF cage + plate';
+    if(/\bLLIF\b|\bXLIF\b|lateral/i.test(seg)) return 'LLIF cage + PS';
+    if(/\bTLIF\b|\bPLIF\b|transforaminal|posterior lumbar/i.test(seg)) return 'TLIF cage + PS';
+  }
+  if(tx==='facet') return 'TOPS System';
+  if(tx==='interspinous') return 'coflex';
+  return '';
+}
+function ikParseMore(t, out, put){
+  let m;
+  /* spoken name and date of birth ("patient Daniel Brennan, born July 22 1971") */
+  if(!out.name && (m=t.match(/\b(?:[Pp]atient(?:'s)?\s+name\s+is|[Tt]his\s+is|[Pp]atient)\s+([A-Z][a-z'\-]+(?:\s+[A-Z][a-z'\-]+){1,2})\b/))) put('name', m[1], m[0]);
+  if(!out.dob && (m=t.match(/\bborn(?:\s+on)?\s+(\d{1,4}[\/\-.]\d{1,2}[\/\-.]\d{1,4}|[A-Za-z]{3,9}\.?\s+\d{1,2},?\s+\d{4})/i))){ const d=ikDate(m[1]); if(d) put('dob',d,m[0]); }
+
+  /* operation: levels, what was done at each, device, date */
+  const levels={}; let firstSrc='';
+  const LRE=/\b([CL])\s?(\d)\s*(?:-|–|\/|\s|to|through)\s*([CTLS])?\s?(\d)\b/gi;
+  t.split(/[.;\n]+/).forEach(sent=>{
+    const hits=[...sent.matchAll(LRE)].map(x=>{
+      const A=x[1].toUpperCase(), n1=+x[2], n2=+x[4];
+      let B=(x[3]||A).toUpperCase();
+      if(A==='C' && n1===7 && n2===1) B='T';
+      if(A==='L' && n1===5 && n2===1) B='S';
+      return {key:`${A}${n1}-${B}${n2}`, i:x.index, end:x.index+x[0].length};
+    }).filter(h=>CERV.includes(h.key)||LUMB.includes(h.key));
+    hits.forEach((h,j)=>{
+      /* what follows the level ("C5-C6 disc replacement"), else what precedes it ("ACDF at C6-C7") */
+      const after = sent.slice(h.i, j<hits.length-1? hits[j+1].i : sent.length);
+      const before = sent.slice(j===0? 0 : hits[j-1].end, h.i);
+      let seg = after, tx = (IK_TXK.find(([,re])=>re.test(after))||[])[0];
+      if(!tx){ seg = before; tx = (IK_TXK.find(([,re])=>re.test(before))||[])[0]; }
+      if(!tx || levels[h.key]) return;
+      if(/\b(planned|plan for|recommend|consider|candidate|discussed|stenosis|herniation|shows)\b/i.test(seg) && !/\b(performed|underwent|placed|implanted|procedure|operation|s\/p|status post)\b/i.test(sent)) return;
+      const region = CERV.includes(h.key)? 'Cervical' : 'Lumbar';
+      levels[h.key] = {tx, device: ikDevice(tx, region, seg)};
+      if(!firstSrc) firstSrc = sent.trim();
+    });
+  });
+  let sdate='';
+  if((m=t.match(/\b(?:date\s+of\s+(?:surgery|procedure|operation)|DOS|surgery\s+date|procedure\s+date|operated\s+on)\s*[:\-]?\s*(\d{1,4}[\/\-.]\d{1,2}[\/\-.]\d{1,4}|[A-Za-z]{3,9}\.?\s+\d{1,2},?\s+\d{4})/i))) sdate = ikDate(m[1])||'';
+  if(Object.keys(levels).length || sdate){
+    put('surgery', {date:sdate, levels}, firstSrc || (m&&m[0]) || '');
+    if(!out.region && Object.keys(levels).length){ const k=Object.keys(levels)[0]; put('region', CERV.includes(k)?'Cervical':'Lumbar', firstSrc); }
+  }
+
+  /* tobacco, alcohol, cannabis */
+  const sm = [['Never',/never smok|non-?smoker|denies (?:any )?(?:tobacco|smoking|cigarette)|no (?:tobacco|smoking)\b|does not smoke|doesn't smoke/i],
+              ['Former',/former smoker|ex-?smoker|quit smoking|stopped smoking|former tobacco|previous smoker/i],
+              ['Current',/current(?:ly)? smok|\bsmokes\b|active smoker|\bsmoker\b|vapes|vaping/i]];
+  for(const [v,re] of sm){ if(re.test(t)){ put('tobaccoStatus', v, ikSentence(t,re)); break; } }
+  if((m=t.match(/(\d+(?:\.\d+)?)\s*pack[- ]?years?/i))) put('tobaccoPackYears', m[1], m[0]);
+  const al = [[ALCOHOL[0],/denies alcohol|no alcohol|does not drink|doesn't drink|non-?drinker|never drinks|abstains from alcohol/i],
+              [ALCOHOL[4],/former (?:heavy )?drinker|quit drinking|stopped drinking|in recovery from alcohol|sober for/i],
+              [ALCOHOL[3],/heavy (?:alcohol|drink)|alcohol (?:abuse|use disorder)|daily heavy/i],
+              [ALCOHOL[2],/(?:drinks|alcohol)[^.\n]{0,25}(?:daily|every day|most days|moderate)|moderate (?:alcohol|drink)/i],
+              [ALCOHOL[1],/(?:drinks?|alcohol)[^.\n]{0,25}(?:occasional|socially|rarely|weekends?|once a week)|occasional (?:alcohol|drink)|social drinker/i]];
+  for(const [v,re] of al){ if(re.test(t)){ put('alcoholStatus', v, ikSentence(t,re)); break; } }
+  const cn = [['Never',/no (?:cannabis|marijuana|THC)|denies (?:cannabis|marijuana|recreational drug|drug use)|never used (?:cannabis|marijuana)/i],
+              ['Daily',/(?:cannabis|marijuana|THC)[^.\n]{0,20}daily|daily (?:cannabis|marijuana)/i],
+              ['Weekly',/(?:cannabis|marijuana|THC)[^.\n]{0,20}weekly|weekly (?:cannabis|marijuana)/i],
+              ['Former',/former (?:cannabis|marijuana)|quit (?:cannabis|marijuana)|stopped (?:cannabis|marijuana)/i],
+              ['Occasional',/cannabis|marijuana|\bTHC\b/i]];
+  for(const [v,re] of cn){ if(re.test(t)){ put('cannabisStatus', v, ikSentence(t,re)); break; } }
+
+  /* conditions and medications, skipping negated mentions ("denies diabetes") */
+  const findAll = (pairs) => { const got=[]; let src='';
+    t.split(/[.;\n]+/).forEach(sent=>pairs.forEach(([name,re])=>{
+      const x = sent.match(re); if(!x || got.includes(name) || ikNegated(sent, x.index)) return;
+      got.push(name); if(!src) src=sent.trim(); }));
+    return {got, src}; };
+  const COND_RE = [['Diabetes mellitus',/diabet|\bT2DM\b|\bDM2?\b|\bNIDDM\b|\bIDDM\b/i],['Hypertension',/hypertension|\bHTN\b|high blood pressure/i],
+    ['Coronary artery disease',/coronary|\bCAD\b|myocardial infarction|\bNSTEMI\b|\bSTEMI\b|cardiac stent/i],['COPD / asthma',/\bCOPD\b|asthma|emphysema/i],
+    ['Osteoporosis / osteopenia',/osteopor|osteopen/i],['Rheumatoid arthritis',/rheumatoid/i],['Chronic kidney disease',/\bCKD\b|chronic kidney|renal insufficiency/i],
+    ['Obesity (BMI ≥ 30)',/\bobes/i],['Depression',/\bdepress(?:ion|ive)/i],['Anxiety disorder',/anxiety/i],['Fibromyalgia / central sensitization',/fibromyalgia/i],
+    ['Thyroid disease',/thyroid/i],['Malignancy (current or prior)',/cancer|malignan|carcinoma|lymphoma|melanoma/i],['Peripheral neuropathy',/peripheral neuropathy|polyneuropathy/i],
+    ['Sleep apnea',/sleep apnea|\bOSA\b/i]];
+  const conds = findAll(COND_RE);
+  if(conds.got.length) put('comorbidities', conds.got, conds.src);
+  const MED_RE = DRUGS.map(([n])=>{
+    const base=n.split(' (')[0], brands=(n.match(/\(([^)]+)\)/)||[,''])[1].split(',').map(s=>s.trim()).filter(Boolean);
+    const words=[base==='Calcium supplement'?'calcium':base, ...brands].map(s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/\s+/g,'\\s+'));
+    return [n, new RegExp('\\b(?:'+words.join('|')+')s?(?![a-z])','i')];
+  });
+  const meds = findAll(MED_RE);
+  if(meds.got.length) put('meds', meds.got, meds.src);
+
+  /* coverage and setting */
+  if((m=t.match(/\b(?:prior\s+)?auth(?:ori[sz]ation)?\b[^.\n]{0,25}?\b(approved|denied|pending|not required)/i)))
+    put('priorAuth', m[1].toLowerCase()==='not required'? 'Not required' : m[1][0].toUpperCase()+m[1].slice(1).toLowerCase(), m[0]);
+  const st = [[SETTINGS[0],/\bASC\b|ambulatory surgery|surgery cent(?:er|re)/i],[SETTINGS[1],/hospital outpatient|outpatient (?:surgery|procedure|basis)|same[- ]day discharge|discharged (?:home )?the same day/i],
+              [SETTINGS[2],/\binpatient\b|admitted (?:overnight|for)|overnight stay|post-?operative day (?:1|one)/i]];
+  for(const [v,re] of st){ if(re.test(t)){ put('setting', v, ikSentence(t,re)); break; } }
+  /* core items the enrollment form needs: complications, length of stay, prior
+     spine surgery, workers' compensation or litigation, explicit "no" for diabetes
+     and osteoporosis */
+  const io = [['None',/no (?:intra-?operative |operative |surgical )?complications|without complications?|uncomplicated|no (?:intraoperative )?adverse events/i],
+              ['Dural tear',/dural tear|durotomy|CSF leak/i],['Vascular injury',/vascular injury|vertebral artery injury|esophageal injury/i],
+              ['Neural injury',/nerve root injury|neural injury|cord injury/i],['Wrong level',/wrong[- ]level/i]];
+  for(const [v,re] of io){ if(re.test(t)){ put('ioComp', v, ikSentence(t,re)); break; } }
+  if((m=t.match(/discharged (?:home )?(?:the )?same day|same[- ]day discharge|discharged (?:home )?from (?:the )?recovery|outpatient (?:surgery|procedure)/i))) put('losNights','0',m[0]);
+  else if((m=t.match(/(?:discharged (?:home )?(?:on )?)?(?:post-?operative day|POD)\s*(\d+)/i))) put('losNights', +m[1]>=4? '4+' : String(+m[1]), m[0]);
+  else if((m=t.match(/(\d+)\s*nights?\s*(?:in (?:the )?hospital|stay|admission)|length of stay\s*[:\-]?\s*(\d+)/i))){ const n=+(m[1]||m[2]); put('losNights', n>=4? '4+' : String(n), m[0]); }
+  else if((m=t.match(/\bovernight (?:stay|admission|observation)|kept overnight/i))) put('losNights','1',m[0]);
+  if((m=t.match(/\bno (?:prior|previous|history of) (?:spine|spinal|neck|back|cervical|lumbar)?\s*(?:spine |spinal )?(?:surgery|surgeries|operations?)|no (?:prior|previous) (?:spine|spinal) (?:surgery|operations?)|never had (?:spine|back|neck) surgery/i))) put('priorSpine','None',m[0]);
+  else if((m=t.match(/\b(?:prior|previous|history of|s\/p|status post)\s+(cervical|lumbar|thoracic)?\s*(?:spine |spinal )?(?:surgery|fusion|ACDF|laminectomy|discectomy|microdiscectomy|decompression)/i))){
+    const r = m[1]? (m[1].toLowerCase()==='cervical'?'Cervical':m[1].toLowerCase()==='lumbar'?'Lumbar':'Thoracic') : null;
+    const reg = out.region && out.region.v;
+    if(r && reg) put('priorSpine', r===reg? 'Same region' : 'Other region', m[0]);
+  }
+  if((m=t.match(/\b(?:not (?:a )?|no |non-?)workers'? ?comp(?:ensation)?|no (?:pending |active )?(?:litigation|lawsuit|legal (?:claim|case))/i))) put('wcLit','No',m[0]);
+  else if((m=t.match(/\bworkers'? ?comp(?:ensation)?\b|\blitigation\b|\blawsuit\b|personal injury claim/i))) put('wcLit','Yes',ikSentence(t,/workers'? ?comp|litigation|lawsuit|personal injury claim/i));
+  const negCond = [];
+  t.split(/[.;\n]+/).forEach(sent=>COND_RE.forEach(([name,re])=>{ const x=sent.match(re); if(x && ikNegated(sent,x.index) && !negCond.includes(name)) negCond.push(name); }));
+  if(negCond.length) put('comorbiditiesNo', negCond, ikSentence(t,/\b(?:no|denies|denied|negative for|without)\b/i));
+  if((m=t.match(/blood loss\s*(?:of|was|:|-)?\s*(?:about |approximately |approx\.? |less than |under |minimal,? )?(\d+)\s*(?:ml|cc|milli-?liters?)/i))){
+    const n=+m[1]; put('ebl', n<50? '<50' : n<=100? '50-100' : n<=250? '100-250' : n<=500? '250-500' : '>500', m[0]);
+  }
+  if(/\binsulin\b/i.test(t) && !/\b(?:no|not on|denies)\s+insulin/i.test(t)) put('diabetesInsulin','Yes', ikSentence(t,/insulin/i));
+}
+
+/* Records from other systems, turned into labelled lines the reader already understands. */
+function ikStructured(text, name){
+  const s = String(text||'').trim();
+  if(/^[{[]/.test(s)){ try{ return ikFhirText(JSON.parse(s)); }catch(e){} }
+  if(/<ClinicalDocument|urn:hl7-org:v3/i.test(s)) return ikCcdaText(s);
+  if(/\.csv$/i.test(name||'') || (s.split('\n').length>1 && s.split('\n')[0].split(',').length>=3 && !/[.!?]\s/.test(s.split('\n')[0]))) return ikCsvText(s);
+  if(/^\s*</.test(s)) return s.replace(/<[^>]+>/g,' ').replace(/[ \t]+/g,' ');
+  return s;
+}
+function ikFhirText(j){
+  const res=[]; const walk=o=>{ if(!o||typeof o!=='object') return; if(Array.isArray(o)){ o.forEach(walk); return; }
+    if(o.resourceType) res.push(o); if(o.entry) o.entry.forEach(e=>walk(e.resource)); if(o.contained) walk(o.contained); };
+  walk(j);
+  const L=[], txt=[], cc=c=>c&&(c.text||((c.coding||[])[0]||{}).display)||'';
+  res.forEach(r=>{
+    if(r.resourceType==='Patient'){
+      const n=(r.name||[])[0]||{}; if(n.family||n.given) L.push(`Patient: ${n.family||''}, ${(n.given||[]).join(' ')}`);
+      if(r.birthDate) L.push(`DOB: ${r.birthDate}`); if(r.gender) L.push(`Sex: ${r.gender}`);
+      (r.telecom||[]).forEach(tc=>{ if(tc.system==='phone') L.push(`Phone: ${tc.value}`); if(tc.system==='email') L.push(`Email: ${tc.value}`); });
+      const a=(r.address||[])[0]; if(a) L.push(`Address: ${[...(a.line||[]),a.city,a.state,a.postalCode].filter(Boolean).join(', ')}`);
+      (r.identifier||[]).forEach(id=>{ if(/"MR"/.test(JSON.stringify(id.type||{})) || /mrn/i.test(id.system||'')) L.push(`MRN: ${id.value}`); });
+      (r.extension||[]).forEach(e=>{ const tx=(e.extension||[]).find(x=>x.url==='text');
+        if(/us-core-race/.test(e.url)&&tx) L.push(`Race: ${tx.valueString}`); if(/us-core-ethnicity/.test(e.url)&&tx) L.push(`Ethnicity: ${tx.valueString}`); });
+    }
+    if(r.resourceType==='Condition' && cc(r.code)){
+      if(!L.some(x=>/^Diagnosis:/.test(x)) && /spin|lumbar|cervical|disc|stenosis|radicul|myelopath|spondyl/i.test(cc(r.code))) L.push('Diagnosis: '+cc(r.code));
+      else txt.push('History of '+cc(r.code)+'.');
+    }
+    if(/^Medication(Statement|Request)$/.test(r.resourceType) && cc(r.medicationCodeableConcept)) txt.push('Medication: '+cc(r.medicationCodeableConcept)+'.');
+    if(r.resourceType==='Procedure' && cc(r.code)) txt.push('Procedure performed: '+cc(r.code)+(r.performedDateTime? '. Date of surgery: '+r.performedDateTime.slice(0,10) : '')+'.');
+    if(r.resourceType==='Coverage'){ const p=(r.payor||[])[0]; if(p&&p.display) L.push('Insurance: '+p.display); }
+    if(r.resourceType==='Observation'){
+      const t=cc(r.code), vq=r.valueQuantity;
+      if(vq && /height/i.test(t)) L.push(`Height: ${vq.value} ${/in/i.test(vq.unit||vq.code||'')?'in':'cm'}`);
+      if(vq && /weight/i.test(t)) L.push(`Weight: ${vq.value} ${/lb/i.test(vq.unit||vq.code||'')?'lb':'kg'}`);
+      if(/smok|tobacco/i.test(t) && cc(r.valueCodeableConcept)) txt.push(cc(r.valueCodeableConcept)+'.');
+    }
+    if(r.resourceType==='DocumentReference') (r.content||[]).forEach(c=>{ if(c.attachment&&c.attachment.data){ try{ txt.push(atob(c.attachment.data)); }catch(e){} } });
+  });
+  return L.join('\n')+'\n'+txt.join('\n');
+}
+function ikCcdaText(xml){
+  let doc; try{ doc=new DOMParser().parseFromString(xml,'application/xml'); }catch(e){ return xml.replace(/<[^>]+>/g,' '); }
+  const q=(root,tag)=>root? [...root.getElementsByTagNameNS('*',tag)] : [];
+  const one=(root,tag)=>q(root,tag)[0]||null;
+  const L=[]; const pr=one(doc,'patientRole'), p=one(pr,'patient');
+  if(p){
+    const nm=one(p,'name');
+    if(nm){ const fam=((one(nm,'family')||{}).textContent||'').trim(); const giv=q(nm,'given').map(g=>g.textContent.trim()).join(' '); L.push(`Patient: ${fam}, ${giv}`); }
+    const bt=one(p,'birthTime'), v=bt&&bt.getAttribute('value'); if(v&&v.length>=8) L.push(`DOB: ${v.slice(0,4)}-${v.slice(4,6)}-${v.slice(6,8)}`);
+    const g=one(p,'administrativeGenderCode'); if(g) L.push('Sex: '+(g.getAttribute('displayName')||g.getAttribute('code')||''));
+    const race=one(p,'raceCode'); if(race&&race.getAttribute('displayName')) L.push('Race: '+race.getAttribute('displayName'));
+    const eth=one(p,'ethnicGroupCode'); if(eth&&eth.getAttribute('displayName')) L.push('Ethnicity: '+eth.getAttribute('displayName'));
+  }
+  q(pr,'telecom').forEach(tc=>{ const v=tc.getAttribute('value')||''; if(/^tel:/i.test(v)) L.push('Phone: '+v.slice(4)); if(/^mailto:/i.test(v)) L.push('Email: '+v.slice(7)); });
+  const ad=one(pr,'addr'); if(ad){ const parts=['streetAddressLine','city','state','postalCode'].flatMap(tg=>q(ad,tg).map(x=>x.textContent.trim())); if(parts.length) L.push('Address: '+parts.join(', ')); }
+  const id=one(pr,'id'); if(id&&id.getAttribute('extension')) L.push('MRN: '+id.getAttribute('extension'));
+  const body=q(doc,'section').map(s=>{ const ti=one(s,'title'), tx=one(s,'text');
+    return (ti? ti.textContent.trim()+': ' : '') + (tx? tx.textContent.replace(/\s+/g,' ').trim() : ''); }).join('\n');
+  return L.join('\n')+'\n'+body;
+}
+function ikCsvText(s){
+  const rows=s.split(/\r?\n/).filter(r=>r.trim()); if(rows.length<2) return s;
+  const split=r=>{ const out=[]; let cur='', q=false; for(const ch of r){ if(ch==='"'){ q=!q; continue; } if(ch===','&&!q){ out.push(cur); cur=''; continue; } cur+=ch; } out.push(cur); return out.map(x=>x.trim()); };
+  const h=split(rows[0]), v=split(rows[1]);
+  const MAP=[[/^(?:patient|full)?\s*name$|^patient$/i,'Patient'],[/last/i,'__last'],[/first/i,'__first'],[/dob|birth/i,'DOB'],[/sex|gender/i,'Sex'],
+    [/mrn|chart|record/i,'MRN'],[/phone|mobile|cell/i,'Phone'],[/e-?mail/i,'Email'],[/address|street/i,'Address'],[/insur|payer/i,'Insurance'],
+    [/height/i,'Height'],[/weight/i,'Weight'],[/ethnic/i,'Ethnicity'],[/race/i,'Race'],[/referr/i,'Referred by'],[/diagnos|reason|complaint/i,'Reason for visit']];
+  let first='', last=''; const L=[];
+  h.forEach((col,i)=>{ const val=v[i]; if(!val) return; const hit=MAP.find(([re])=>re.test(col));
+    if(!hit){ L.push(`${col}: ${val}`); return; }
+    if(hit[1]==='__last') last=val; else if(hit[1]==='__first') first=val; else L.push(`${hit[1]}: ${val}`); });
+  if(first||last) L.unshift(`Patient: ${last}, ${first}`);
+  return L.join('\n');
+}
+function ikReadText(file){
+  if(file.text) return file.text();
+  return new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(r.result); r.onerror=()=>rej(r.error); r.readAsText(file); });
+}
+/* Dictation with the browser's own speech recognition (Safari on iPad, Chrome). */
+let ikRec = null;
+function ikDictate(onText, onEnd){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SR) return null;
+  const r = new SR(); r.lang='en-US'; r.continuous=true; r.interimResults=true;
+  let final='';
+  r.onresult = e => { let interim=''; for(let i=e.resultIndex;i<e.results.length;i++){ const x=e.results[i]; if(x.isFinal) final+=x[0].transcript+' '; else interim+=x[0].transcript; } onText(final, interim); };
+  r.onerror = e => onEnd(e.error||'error', final);
+  r.onend = () => onEnd(null, final);
+  try{ r.start(); }catch(e){ return null; }
+  return r;
+}
+const IK_SAMPLE_DICT = `Operative note dictation. Patient Daniel Brennan, born July 22nd 1971. Date of surgery December 9th 2026. Procedure performed: C5-C6 total disc replacement with Mobi-C, and C6-C7 anterior cervical discectomy and fusion with cage and plate. No complications. Estimated blood loss 30 milliliters. Discharged home the same day. Former smoker, 10 pack-years, quit in 2015. Drinks alcohol socially on weekends. No cannabis. History of hypertension and sleep apnea, denies diabetes, no osteoporosis. No prior spine surgery. Not a workers' compensation case. Medications gabapentin, naproxen and atorvastatin. Prior authorization approved.`;
+const IK_SAMPLE_FHIR = JSON.stringify({resourceType:'Bundle', type:'collection', entry:[
+  {resource:{resourceType:'Patient', identifier:[{type:{coding:[{code:'MR'}]}, value:'NSG-311902'}],
+    name:[{family:'Okonkwo', given:['Ada']}], gender:'female', birthDate:'1968-04-09',
+    telecom:[{system:'phone', value:'(424) 555-0193'},{system:'email', value:'ada.okonkwo.demo@example.com'}],
+    address:[{line:['880 Venice Blvd'], city:'Los Angeles', state:'CA', postalCode:'90015'}],
+    extension:[{url:'http://hl7.org/fhir/us/core/StructureDefinition/us-core-race', extension:[{url:'text', valueString:'Black or African American'}]},
+               {url:'http://hl7.org/fhir/us/core/StructureDefinition/us-core-ethnicity', extension:[{url:'text', valueString:'Not Hispanic or Latino'}]}]}},
+  {resource:{resourceType:'Coverage', payor:[{display:'Medicare'}]}},
+  {resource:{resourceType:'Observation', code:{text:'Body height'}, valueQuantity:{value:165, unit:'cm'}}},
+  {resource:{resourceType:'Observation', code:{text:'Body weight'}, valueQuantity:{value:72, unit:'kg'}}},
+  {resource:{resourceType:'Observation', code:{text:'Tobacco smoking status'}, valueCodeableConcept:{text:'Never smoker'}}},
+  {resource:{resourceType:'Condition', code:{text:'Lumbar spinal stenosis with neurogenic claudication, L4-L5'}}},
+  {resource:{resourceType:'Condition', code:{text:'Osteopenia'}}},
+  {resource:{resourceType:'Condition', code:{text:'Type 2 diabetes mellitus'}}},
+  {resource:{resourceType:'MedicationStatement', medicationCodeableConcept:{text:'Metformin 500 mg'}}},
+  {resource:{resourceType:'MedicationStatement', medicationCodeableConcept:{text:'Vitamin D3'}}},
+  {resource:{resourceType:'Procedure', code:{text:'L4-L5 decompression with TOPS facet arthroplasty'}, performedDateTime:'2026-11-18'}},
+]}, null, 2);
+
+
+/* Put parsed values into the intake. A field the person already typed is kept. */
+function ikApply(found, target){
+  const T = target || intake;
+  T.auto = T.auto||{}; T.docs = T.docs||[];
+  let filled=0, kept=0;
+  Object.entries(found).forEach(([k,{v,src}])=>{
+    if(Array.isArray(v)){
+      const before=(T[k]||[]).length; T[k]=[...new Set([...(T[k]||[]), ...v])];
+      if(T[k].length>before){ T.auto[k]=src; filled++; } return;
+    }
+    if(k==='surgery'){
+      const S = T.surgery = T.surgery||{date:'',levels:{}}; let n=0;
+      Object.entries(v.levels||{}).forEach(([l,L])=>{
+        if(!S.levels[l]){ S.levels[l]={...L}; n++; }
+        else if(!S.levels[l].device && L.device && S.levels[l].tx===L.tx){ S.levels[l].device=L.device; n++; }
+      });
+      if(v.date && !S.date){ S.date=v.date; n++; }
+      if(n){ T.auto.surgery=src; filled++; } return;
+    }
+    const cur=T[k];
+    /* whatever is already there wins, whether typed or read from an earlier source */
+    const filledAlready = cur!=null && String(cur).trim()!=='';
+    const isDefault = (k==='language' && cur==='English') || (k==='doctorInCharge' && !T.auto[k] && !T.docs.length);
+    if(filledAlready && !isDefault){ if(String(cur)!==v) kept++; return; }
+    T[k]=v; T.auto[k]=src; filled++;
+  });
+  if(T===intake) intakeSave();
+  return {filled, kept};
+}
+

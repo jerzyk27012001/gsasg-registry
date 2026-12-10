@@ -3,7 +3,7 @@
 import {JSDOM, VirtualConsole} from 'jsdom';
 import {readFileSync} from 'node:fs';
 
-const html = readFileSync('src/app.html','utf8');
+const html = readFileSync('dist/app.html','utf8');
 const errors = [];
 const vc = new VirtualConsole()
   .on('jsdomError', e => { const m = e.detail?.stack || e.message; if(!/Not implemented/.test(m)) errors.push(m); })

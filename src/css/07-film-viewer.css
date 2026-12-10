@@ -1,0 +1,19 @@
+/* ============================ film viewer ============================ */
+.fvgrid{display:grid;grid-template-columns:200px minmax(0,1fr) 230px;gap:16px;align-items:start}
+@media (max-width:1100px){.fvgrid{grid-template-columns:1fr}}
+.fvhead{font-weight:650;font-size:14px;margin-bottom:8px}
+.fvlist{display:flex;flex-direction:column;gap:6px;max-height:640px;overflow:auto}
+.fvitem{text-align:left;background:var(--surface);border:1px solid var(--border);border-left:3px solid transparent;border-radius:8px;padding:8px 10px;font:inherit;cursor:pointer;color:var(--ink)}
+.fvitem b{display:block;font-size:13.5px;font-weight:600}
+.fvitem small{color:var(--muted);font-size:11.5px}
+.fvitem[aria-current="true"]{border-left-color:var(--s1);background:color-mix(in srgb,var(--s1) 8%,var(--surface))}
+.fvitem:disabled{opacity:.6;cursor:default}
+.fvtools{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;align-items:center}
+.fvtools button{min-height:38px;padding:6px 12px;border-radius:8px;border:1px solid var(--border);background:var(--surface);font:inherit;font-size:13.5px;cursor:pointer;color:var(--ink)}
+.fvtools button[aria-pressed="true"]{background:var(--s1);color:#fff;border-color:var(--s1)}
+.fvstage{background:#000;border-radius:10px;overflow:hidden;touch-action:none}
+.fvcv{display:block;width:100%;height:auto;aspect-ratio:1;cursor:crosshair}
+.fvms{display:flex;flex-direction:column;gap:6px}
+.fvm{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px 8px;font-size:13px}
+.fvm b{font-size:15px}.fvm span{flex:1;color:var(--muted)}
+.fvm .x{background:none;border:0;cursor:pointer;color:var(--muted)}

@@ -1,0 +1,8 @@
+/* ============================ import ============================ */
+.impmap{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:0 14px}
+.impmap .inp{font-size:14.5px;min-height:42px;padding:8px 10px}
+.imps{font-size:12.5px;padding:3px 8px;border-radius:6px;white-space:nowrap;display:inline-block}
+.imps.ok{background:color-mix(in srgb,var(--good) 14%,transparent);color:var(--good)}
+.imps.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn);white-space:normal}
+.imps.dup,.imps.skip{background:var(--surface-2);color:var(--muted)}
+.tblwrap{overflow-x:auto}

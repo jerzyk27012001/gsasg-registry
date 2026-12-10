@@ -3,8 +3,11 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "start": "node build.mjs && echo \"Open dist/app.html in a browser\"",
     "build": "node build.mjs",
     "build:mock": "node build.mjs --mock",
+    "pretest": "node build.mjs",
+    "test": "node test/smoke.mjs && node test/hub.test.mjs && node test/intake.test.mjs && node test/menu.test.mjs && node test/enroll.test.mjs && node test/surgery.test.mjs && node test/import.test.mjs && node test/epro.test.mjs && node test/viewer.test.mjs && node test/sponsor.test.mjs && node test/outcomes.test.mjs",
     "test:db": "node test/rls.test.mjs",
     "test:smoke": "node test/smoke.mjs",
     "test:intake": "node test/intake.test.mjs",

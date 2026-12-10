@@ -5,7 +5,7 @@ import {JSDOM, VirtualConsole} from 'jsdom';
 import {readFileSync} from 'node:fs';
 const errors=[];
 const vc=new VirtualConsole().on('jsdomError',e=>{const m=e.detail?.stack||e.message; if(!/Not implemented/.test(m)) errors.push(m);});
-const dom=new JSDOM(readFileSync('src/app.html','utf8'),{runScripts:'dangerously',pretendToBeVisual:true,virtualConsole:vc,url:'https://example.test/'});
+const dom=new JSDOM(readFileSync('dist/app.html','utf8'),{runScripts:'dangerously',pretendToBeVisual:true,virtualConsole:vc,url:'https://example.test/'});
 const w=dom.window, d=w.document; await new Promise(r=>setTimeout(r,400));
 w.HTMLElement.prototype.scrollIntoView=()=>{};
 let fails=0; const ok=(c,l,x='')=>{console.log((c?'ok   ':'FAIL ')+l+(x?'  '+x:'')); if(!c) fails++;};

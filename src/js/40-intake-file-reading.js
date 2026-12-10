@@ -1,0 +1,84 @@
+/* ---------- reading files (libraries load on first use, files stay on the device) ---------- */
+function ikScript(src){
+  return new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=src; s.onload=res;
+    s.onerror=()=>rej(new Error('Could not load '+src.split('/').slice(0,5).join('/'))); document.head.append(s); });
+}
+async function ikOcr(source, onProg){
+  if(!window.Tesseract) await ikScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
+  const r = await window.Tesseract.recognize(source,'eng',{logger:m=>{ if(m.status==='recognizing text' && onProg) onProg(m.progress); }});
+  return r.data.text||'';
+}
+async function ikPdf(file, onProg){
+  const base='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/';
+  const pdfjs = await import(/* webpackIgnore: true */ base+'pdf.min.mjs');
+  pdfjs.GlobalWorkerOptions.workerSrc = base+'pdf.worker.min.mjs';
+  const doc = await pdfjs.getDocument({data:await ikBuf(file)}).promise;
+  let s='';
+  for(let i=1;i<=Math.min(doc.numPages,8);i++){
+    const p=await doc.getPage(i); const c=await p.getTextContent(); let lastY=null;
+    c.items.forEach(it=>{ const y=it.transform[5];
+      if(lastY!==null) s += Math.abs(y-lastY)>2? '\n' : '  ';
+      s += it.str; lastY=y; });
+    s+='\n';
+  }
+  if(s.replace(/\s/g,'').length>=40) return s;
+  /* a scanned PDF has no text layer: render page 1 and read it */
+  const p=await doc.getPage(1); const vp=p.getViewport({scale:2});
+  const cv=document.createElement('canvas'); cv.width=vp.width; cv.height=vp.height;
+  await p.render({canvasContext:cv.getContext('2d'), viewport:vp}).promise;
+  return ikOcr(cv, onProg);
+}
+function ikBuf(blob){
+  if(blob.arrayBuffer) return blob.arrayBuffer();
+  return new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(r.result); r.onerror=()=>rej(r.error); r.readAsArrayBuffer(blob); });
+}
+/* Minimal DICOM header reader: modality, study date and whether a patient
+   name is present. Good enough to label the film; the server does the rest. */
+async function ikDicom(file){
+  const ab = await ikBuf(file.slice(0, Math.min(file.size, 1024*1024)));
+  const dv = new DataView(ab), u8 = new Uint8Array(ab);
+  if(u8.length<136 || String.fromCharCode(u8[128],u8[129],u8[130],u8[131])!=='DICM') return null;
+  const str=(o,l)=>{ let s=''; for(let i=0;i<l && o+i<u8.length;i++) s+=String.fromCharCode(u8[o+i]); return s.replace(/\0/g,'').trim(); };
+  const LONG=['OB','OW','OF','SQ','UT','UN','OD','OL','UC','UR','OV','SV','UV'];
+  const want={'00080020':'studyDate','00080060':'modality','00081030':'studyDesc','00180015':'bodyPart','00100010':'patientName'};
+  const out={}; let off=132, explicit=true, little=true, guard=0;
+  while(off+8<=u8.length && guard++<4000){
+    const meta = dv.getUint16(off,true)===0x0002;
+    const le = meta||little, ex = meta||explicit;
+    const g=dv.getUint16(off,le), e=dv.getUint16(off+2,le);
+    const tag=g.toString(16).padStart(4,'0')+e.toString(16).padStart(4,'0');
+    if(tag==='7fe00010') break;
+    let len, hdr;
+    if(ex){ const vr=str(off+4,2); if(LONG.includes(vr)){ if(off+12>u8.length) break; len=dv.getUint32(off+8,le); hdr=12; } else { len=dv.getUint16(off+6,le); hdr=8; } }
+    else { len=dv.getUint32(off+4,le); hdr=8; }
+    const v=off+hdr;
+    if(len===0xFFFFFFFF){            /* undefined length: skip to the sequence delimiter */
+      let i=v, found=-1;
+      while(i+8<=u8.length){ if(u8[i]===0xFE&&u8[i+1]===0xFF&&u8[i+2]===0xDD&&u8[i+3]===0xE0){ found=i; break; } i++; }
+      if(found<0) break; off=found+8; continue;
+    }
+    if(tag==='00020010'){ const ts=str(v,len); explicit = ts!=='1.2.840.10008.1.2'; little = ts!=='1.2.840.10008.1.2.2'; }
+    if(want[tag]) out[want[tag]]=str(v,len);
+    off=v+len;
+  }
+  return {modality:out.modality||'', studyDate:ikDate(out.studyDate||'')||'', studyDesc:out.studyDesc||'',
+    bodyPart:out.bodyPart||'', hasName:!!(out.patientName && out.patientName.replace(/[\^\s]/g,''))};
+}
+async function ikAddImage(file, slot, label){
+  const id='IMG-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  const meta={id, slot, label, timepoint:intake.timepoint, name:file.name||'photo', size:file.size||0,
+    kind:'photo', added:new Date().toISOString()};
+  const isDcm = /\.dcm$/i.test(file.name||'') || file.type==='application/dicom' || (!file.type && file.size>132);
+  if(isDcm){
+    let h=null; try{ h=await ikDicom(file); }catch(e){}
+    if(h){ Object.assign(meta,{kind:'dicom', modality:h.modality, studyDate:h.studyDate, studyDesc:h.studyDesc, hasName:h.hasName});
+      if(h.studyDate && !intake.studyDate){ intake.studyDate=h.studyDate; intake.auto.studyDate='DICOM header of '+(file.name||'file'); } }
+  }
+  if(meta.kind==='photo' && !/^image\//.test(file.type||'')) meta.kind='file';
+  if(!meta.studyDate && intake.studyDate) meta.studyDate=intake.studyDate;
+  INTAKE_FILES.set(id,{file, url: meta.kind==='photo' && URL.createObjectURL? URL.createObjectURL(file) : null});
+  if(slot!=='other') intake.images = intake.images.filter(x=>!(x.slot===slot && x.timepoint===intake.timepoint));
+  intake.images.push(meta);
+  intakeSave();
+}
+

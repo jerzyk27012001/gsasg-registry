@@ -1,0 +1,92 @@
+/* ============================ mobile ============================ */
+html{-webkit-text-size-adjust:100%}
+/* grid and flex children default to min-width:auto, which lets wide content
+   push the page sideways instead of scrolling inside its own box */
+.main,.app{min-width:0}
+.grid>*,.pgrid>*,.feat>*,.fgrid>*,.card>.body>*,.lvrow>*,.lvhead>*,.medrow>*{min-width:0}
+.tscroll,.chartwrap,.curvewrap{max-width:100%}
+.tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.burger{display:none;background:none;border:1px solid var(--border);border-radius:7px;
+  width:36px;height:36px;align-items:center;justify-content:center;cursor:pointer;color:var(--ink);flex:0 0 36px}
+.burger svg{width:19px;height:19px}
+.scrim{display:none;position:fixed;inset:0;background:rgba(5,8,12,.5);z-index:199}
+
+@media (max-width:860px){
+  .burger{display:flex}
+  body.navopen .scrim{display:block}
+  .nav{position:fixed;top:0;left:0;bottom:0;width:250px;flex-basis:250px;z-index:200;
+    transform:translateX(-100%);transition:transform .24s cubic-bezier(.3,.7,.3,1);height:100dvh}
+  body.navopen .nav{transform:none}
+  .main{width:100%}
+  .topbar{display:flex !important;position:sticky;top:0;padding:10px 14px;gap:11px;z-index:30}
+  .topbar h1{font-size:15px}
+  .topbar .crumb{display:none}
+  .topbar .proto{font-size:10px;padding:3px 7px}
+  .content{padding:14px 14px 48px;max-width:none}
+  .pitch{margin:-14px -14px -48px}
+
+  /* every grid collapses, including the inline-styled ones */
+  .grid,.pgrid,.feat,.nums,.fgrid,.kv{grid-template-columns:1fr !important}
+  .kv dt{margin-top:8px}
+  .medrow{grid-template-columns:1fr !important;gap:7px;border:1px solid var(--border);
+    border-radius:8px;padding:11px;margin-bottom:11px}
+  .medrow .rmbtn{width:100%}
+
+  /* wide content scrolls rather than squashing */
+  table.tbl{min-width:560px}
+  .chartwrap{overflow-x:auto}
+  .chartwrap svg{min-width:600px}
+  .curvewrap{overflow-x:auto}
+  .curvewrap svg{min-width:560px}
+  .spinefig svg{width:180px}
+
+  /* construct builder stacks */
+  .lvhead{display:none}
+  .lvrow{grid-template-columns:1fr;gap:7px;padding:12px;border-bottom:8px solid var(--page)}
+  .lvrow .lv{font-size:14px}
+  .lvrow .dot{display:none}
+
+  .hero{padding:38px 18px 34px}
+  .hero h1{font-size:27px}
+  .hero h1 .thin{font-size:17px}
+  .hero .lede{font-size:15px}
+  .band{padding:32px 16px}
+  .band h2{font-size:21px}
+  .band .sub{font-size:14.5px}
+  .close{padding:34px 18px}
+  .close h2{font-size:20px}
+  .num .n{font-size:32px}
+
+  .phone{width:100%;max-width:320px;margin:0 auto}
+  .ovl{padding:0;align-items:stretch}
+  .mdl{border-radius:0;max-width:none;min-height:100dvh;display:flex;flex-direction:column}
+  .mdl .mbody{max-height:none;flex:1}
+  .mdl>footer{position:sticky;bottom:0;background:var(--surface)}
+  .mdl>footer .hint{display:none}
+  .contrib .nm{width:104px;font-size:11.5px}
+  .tile .val{font-size:23px}
+  .sect h2{font-size:17px}
+  .addbar{width:100%}
+  .addbtn{flex:1;justify-content:center}
+  .secnav button{padding:10px}
+  .cpop{max-height:200px}
+}
+@media (max-width:420px){
+  .hero h1{font-size:23px}
+  .band h2{font-size:19px}
+  .addbtn{font-size:12.5px;padding:8px 9px}
+  .chips .chip{font-size:12px;padding:5px 9px}
+}
+@media print{
+  @page{size:A4;margin:12mm}
+  html,body{background:#fff !important}
+  .nav,.topbar,.noprint,#scrim{display:none !important}
+  .app,.main{display:block !important;margin:0 !important}
+  .content{padding:0 !important;max-width:none !important}
+  .outpage{zoom:.74}
+  .outpage .card{box-shadow:none;border-color:#ccd}
+  .outpage .mt{margin-top:10px !important}
+  .outpage td,.outpage th{padding-top:5px !important;padding-bottom:5px !important}
+}
+.printonly{display:none}
+@media print{ .printonly{display:block;margin-bottom:12px} .printonly h2{font-size:18px} }

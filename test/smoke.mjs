@@ -1,7 +1,7 @@
 import {JSDOM, VirtualConsole} from 'jsdom';
 import {readFileSync} from 'node:fs';
 
-const html = readFileSync('src/app.html','utf8');
+const html = readFileSync('dist/app.html','utf8');
 const errors = [];
 const ignore = m => /Not implemented/.test(m);
 const vc = new VirtualConsole()

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MPSR — Motion Preservation Spine Registry</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Lora:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+<!-- @styles -->
+</style>
+</head>
+<body>
+<div class="scrim" id="scrim"></div>
+<div class="app">
+  <nav class="nav" aria-label="Registry sections">
+    <div class="brand">
+      <div class="mark">
+        <span class="glyph" id="brandGlyph"></span>
+        <div>
+          <div class="name">MPSR</div>
+        </div>
+      </div>
+      <div class="sub">Motion Preservation Spine Registry<br><b>Institute of Neuro Innovation</b></div>
+    </div>
+    <div id="navlist"></div>
+    <div class="navfoot">
+      <div class="who" id="whoBox"></div>
+      <div class="footbtns">
+        <button id="switchBtn" type="button">Switch account</button>
+        <button id="themeBtn" type="button">Switch to dark</button>
+      </div>
+      <label class="extrasw"><input type="checkbox" id="extrasBtn"> Show demo extras</label>
+    </div>
+  </nav>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="burger" id="burger" type="button" aria-label="Menu">
+        <svg viewBox="0 0 20 20" fill="none"><path d="M3 5.5h14M3 10h14M3 14.5h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+      <div>
+        <h1 id="scTitle">Dashboard</h1>
+        <div class="crumb" id="scCrumb">Site and registry-wide overview</div>
+      </div>
+      <div class="right">
+        <button class="savechip" id="saveChip" type="button" style="display:none"></button>
+        <span class="scopechip" id="scopeChip"></span>
+        <span class="proto"><i></i> Prototype — synthetic data</span>
+      </div>
+    </header>
+    <div class="content" id="content"></div>
+  </div>
+</div>
+
+<script>
+<!-- @scripts -->
+</script>
+</body>
+</html>

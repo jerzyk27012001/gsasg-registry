@@ -37,7 +37,7 @@ async def main():
         say("invites:", await db("JSON.stringify(DB.invites.map(i=>[i.email,i.role,i.site]))"))
 
         print("5. Enroll a real-looking case; it gets a server case number and survives a reload")
-        await pg.evaluate("draft=null; go('new')"); await pg.wait_for_timeout(400)
+        await pg.evaluate("draft=null; go('newfull')"); await pg.wait_for_timeout(400)
         await pg.fill("#fld_name","Test Patient"); await pg.select_option("#fld_race", index=2); await pg.fill("#fld_symptomMonths","12")
         await pg.click("text=Save operative record"); await pg.wait_for_timeout(900)
         newid = await pg.evaluate("openCaseId")
