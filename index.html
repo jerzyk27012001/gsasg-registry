@@ -762,6 +762,8 @@ table.tbl td{vertical-align:middle}
   .hubtile,.hubtile:nth-child(-n+2){grid-column:span 1;min-height:0}
   .hubbody .pgrid{grid-template-columns:1fr !important}
 }
+.extrasw{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12px;opacity:.8;cursor:pointer}
+.extrasw input{width:15px;height:15px;margin:0;accent-color:var(--s1)}
 .navmore{display:flex;align-items:center;justify-content:space-between;width:100%;background:none;border:0;cursor:pointer;font-family:inherit;padding-right:14px}
 .navmore:hover{color:var(--nav-ink,#fff)}
 .navmore svg{width:12px;height:12px;transition:transform .15s}
@@ -868,6 +870,7 @@ html{-webkit-text-size-adjust:100%}
         <button id="switchBtn" type="button">Switch account</button>
         <button id="themeBtn" type="button">Switch to dark</button>
       </div>
+      <label class="extrasw"><input type="checkbox" id="extrasBtn"> Show demo extras</label>
     </div>
   </nav>
 
@@ -1626,7 +1629,7 @@ function paintWho(){
 function signIn(acc){
   currentUser = acc; applyScope(); draft = null; openCaseId = null;
   if(typeof caseFilter!=='undefined') caseFilter.q='';
-  paintWho(); toast('Signed in as '+acc.name); go('dash');
+  paintWho(); toast('Signed in as '+acc.name); go(homeScreen());
 }
 
 /* ------------------------- derived metrics ------------------------ */
@@ -2779,7 +2782,15 @@ function renderCases(){
   };
   draw();
 
+  const waiting = intakeVisibleQueue();
   return el('div',{},
+    waiting.length ? el('div',{class:'card',style:'margin-bottom:14px'},
+      el('div',{style:'font-weight:650;margin-bottom:4px'}, `Waiting for the operation details (${waiting.length})`),
+      el('div',{class:'hint',style:'margin:0 0 6px'},'Added at the front desk. Open one to confirm the operation and save it to the registry.'),
+      waiting.slice().reverse().map(it=>el('div',{class:'ikq'},
+        el('div',{class:'who'}, el('b',{}, it.name? lastFirst(it.name) : 'Unnamed'),
+          el('small',{}, [it.dob, it.region, it.doctorInCharge].filter(Boolean).join(' · '))),
+        el('button',{class:'btn sm',type:'button',onclick:()=>intakeStartEnroll(it.id)},'Confirm and save')))) : null,
     el('div',{class:'row',style:'margin-bottom:14px'},
       el('div',{class:'chips'}, [['all','All regions'],['Cervical','Cervical'],['Lumbar','Lumbar']].map(([v,l])=>
         el('button',{class:'chip',type:'button','aria-pressed':String(caseFilter.region===v),
@@ -2796,7 +2807,8 @@ function renderCases(){
         countEl,
         el('span',{class:'hint',style:'margin:0'},'Click a row to open the case record'),
         el('div',{class:'spacer'}),
-        el('button',{class:'btn sm',type:'button',onclick:()=>go('new')},'Enroll new case')),
+        el('button',{class:'btn sec sm',type:'button',onclick:()=>go('new')},'Full enrollment form'),
+        el('button',{class:'btn sm',type:'button',onclick:()=>go('intake')},'Add patient')),
       body)
   );
 }
@@ -3294,12 +3306,14 @@ function completeness(c){
    The full record (renderCaseFull) still builds every section; the hub
    shows the one you pick. Section ids match the full record's anchors.
    ================================================================== */
+/* Sub-sections follow the core dataset; optional data (coverage, setting, tests,
+   derived analyses) stays in the record but is not shown here. */
 const CASE_HUB = [
-  {k:'profile', t:'Patient profile', subs:[['id','Demographics & risk factors'],['contact','Contact & care team'],['history','Medical history & medications'],['surg','Surgical history'],['consent','Consent & enrollment']]},
-  {k:'surgery', t:'Surgery', subs:[['construct','Operation & construct'],['implants','Implants'],['access','Indication, coverage & setting']]},
-  {k:'visits',  t:'Visits & outcomes', subs:[['timeline','Care timeline'],['prom','Patient-reported outcomes'],['derived','Derived endpoints']]},
-  {k:'imaging', t:'Imaging & tests', subs:[['align','Alignment & motion'],['imaging','Radiographic surveillance'],['tests','Medical tests']]},
-  {k:'events',  t:'Events & data quality', subs:[['ae','Adverse events'],['external','Outside records & queries'],['audit','Audit trail']]},
+  {k:'profile', t:'Patient', subs:[['id','Demographics & risk factors'],['history','Medical history'],['surg','Prior spine surgery'],['contact','Contact & care team'],['consent','Consent']]},
+  {k:'surgery', t:'Operation', subs:[['construct','Levels, procedure & implants']]},
+  {k:'visits',  t:'Outcomes', subs:[['prom','Questionnaires'],['timeline','Follow-up timeline']]},
+  {k:'imaging', t:'Imaging', subs:[['align','Motion & alignment'],['imaging','Ossification & adjacent levels']]},
+  {k:'events',  t:'Events', subs:[['ae','Adverse events'],['external','Reoperations & outside records'],['audit','Audit trail',true]]},
 ];
 const CASE_HUB_IDS = {contact:'s_contact', history:'s_history', surg:'s_surg', construct:'s_construct', implants:'s_implants',
   access:'s_access', timeline:'s_timeline', prom:'s_prom', derived:'s_derived', align:'s_align', imaging:'s_imaging',
@@ -3311,7 +3325,9 @@ function renderCase(){
   const c = CASES.find(x=>x.id===openCaseId);
   if(!c) return el('div',{class:'empty'},'Select a case');
   const full = renderCaseFull();
-  const part = id => full.querySelector('#'+id);
+  /* each section node is built once; keep hold of it so it can be shown again after switching away */
+  const partCache = {};
+  const part = id => partCache[id] || (partCache[id] = full.querySelector('#'+id));
   const topCards = [...(part('s_top')||el('div')).children];
   const bmi = bmiFrom(c.heightCm, c.weightKg), band = bmiBand(bmi);
   const lp = latestProm(c), lr = latestRadio(c);
@@ -3355,8 +3371,9 @@ function renderCase(){
                   line('Change', dPrim!=null? (Math.round(dPrim)===0? 'No change from baseline' : `${Math.abs(Math.round(dPrim))}-point ${dPrim>0?'improvement':'worsening'}`) : null),
                   line('Due now', String(dueNow().filter(d=>d.c===c).length))],
     imaging: ()=>[line('Last imaging', lr? TP[lr.k].label : null), line('Motion kept', romKept!=null? romKept+'% of baseline' : null),
-                  line('Tests', String((c.tests||[]).length))],
-    events:  ()=>[line('Adverse events', String((c.aes||[]).length)), line('Open queries', String(openQ))],
+                  line('Ossification', c.hoGrade? 'Grade '+['0','I','II','III','IV'][c.hoGrade] : null)],
+    events:  ()=>[line('Adverse events', String((c.aes||[]).length)), line('Reoperation', c.reop? 'Yes' : 'None'),
+                  isINI()? line('Open queries', String(openQ)) : null],
   };
   const tiles = el('div',{class:'hubtiles'}, CASE_HUB.map(h=>el('button',{type:'button',class:'hubcard hubtile',
       'aria-pressed':String(caseHub.tile===h.k), onclick:()=>{ caseHub={tile:h.k, sub:h.subs[0][0]}; draw(); }},
@@ -3364,22 +3381,24 @@ function renderCase(){
 
   /* ---- right: sub-sections of the chosen tile ---- */
   const side = el('div',{});
+  const subsOf = h => h.subs.filter(sb=>!sb[2] || isINI());
 
   function subNode(sub){
     if(sub==='id') return el('div',{class:'pgrid',style:'grid-template-columns:1fr 1fr'}, topCards[0]||'', topCards[1]||'');
     if(sub==='consent') return el('div',{class:'pgrid',style:'grid-template-columns:1fr 1fr'}, topCards[2]||'',
       (()=>{ const n=part('s_contact'); const enr = n && n.children[2]; return enr || el('div'); })());
     if(sub==='contact'){ const n=part('s_contact'); if(n){ const kids=[...n.children].slice(0,2); return el('div',{class:'pgrid',style:'grid-template-columns:1fr 1fr'}, kids); } }
+    if(sub==='construct') return el('div',{}, part('s_construct')||'', part('s_implants')? el('div',{class:'mt'}, part('s_implants')) : '');
     const n = part(CASE_HUB_IDS[sub]);
     return n || el('div',{class:'empty'},'Nothing recorded yet');
   }
   function draw(){
     const h = CASE_HUB.find(x=>x.k===caseHub.tile) || CASE_HUB[0];
-    if(!h.subs.some(s=>s[0]===caseHub.sub)) caseHub.sub = h.subs[0][0];
+    if(!subsOf(h).some(s=>s[0]===caseHub.sub)) caseHub.sub = subsOf(h)[0][0];
     tiles.querySelectorAll('.hubtile').forEach((b,i)=>b.setAttribute('aria-pressed', String(CASE_HUB[i].k===h.k)));
     side.innerHTML='';
     side.append(el('div',{class:'hubhead'}, h.t),
-      el('div',{class:'hubcard hubnav'}, h.subs.map(([k,t])=>el('button',{type:'button','aria-current':String(k===caseHub.sub),
+      el('div',{class:'hubcard hubnav'}, subsOf(h).map(([k,t])=>el('button',{type:'button','aria-current':String(k===caseHub.sub),
         onclick:()=>{ caseHub.sub=k; draw(); }}, t))));
     content.innerHTML='';
     const subT = h.subs.find(s=>s[0]===caseHub.sub)[1];
@@ -3388,9 +3407,10 @@ function renderCase(){
     content.append(el('h2',{class:'hubtitle'}, subT), node);
   }
   caseHubJump = id => {
-    const sub = Object.keys(CASE_HUB_IDS).find(k=>CASE_HUB_IDS[k]===id);
-    if(!sub) return false;
-    const h = CASE_HUB.find(x=>x.subs.some(s=>s[0]===sub));
+    let sub = Object.keys(CASE_HUB_IDS).find(k=>CASE_HUB_IDS[k]===id);
+    if(sub==='implants') sub='construct';
+    const h = sub && CASE_HUB.find(x=>subsOf(x).some(s=>s[0]===sub));
+    if(!h) return false;
     caseHub = {tile:h.k, sub}; draw();
     content.scrollIntoView({behavior:'smooth', block:'start'});
     return true;
@@ -3431,7 +3451,7 @@ function renderCaseFull(){
       el('div',{class:'addbar'},
         el('button',{class:'addbtn',type:'button',onclick:()=>addVisit(c),html:ICON.plus+'<span>Add visit</span>'}),
         el('button',{class:'addbtn',type:'button',onclick:()=>addSurgery(c),html:ICON.plus+'<span>Add surgery</span>'}),
-        el('button',{class:'addbtn',type:'button',onclick:()=>addTest(c),html:ICON.plus+'<span>Add test</span>'}),
+        isINI()? el('button',{class:'addbtn',type:'button',onclick:()=>addTest(c),html:ICON.plus+'<span>Add test</span>'}) : null,
         el('button',{class:'addbtn',type:'button',onclick:()=>addAE(c),html:ICON.alert+'<span>Report AE</span>'}))),
 
     /* ---------- row 1: identity, anthropometrics, visits, section nav ---------- */
@@ -4973,7 +4993,7 @@ function renderPitch(){
           el('h1',{html:'Global Spinal Arthroplasty Study Group<span class="thin">MPSR — the Motion Preservation Spine Registry</span>'}),
           el('div',{class:'rule'}),
           el('div',{class:'cta'},
-            el('button',{class:'go',type:'button',onclick:()=>go('dash')},'Enter the registry'),
+            el('button',{class:'go',type:'button',onclick:()=>go(homeScreen())},'Enter the registry'),
             el('button',{class:'alt',type:'button',onclick:()=>go('new')},'See the construct builder')),
           el('div',{class:'foot'},'Working prototype · synthetic data · '+CASES.length+' cases across '+SITES.length+' sites')),
         el('div',{class:'rv spinefig',html:heroSpine()}))),
@@ -5051,7 +5071,7 @@ function renderPitch(){
       el('div',{class:'rv'},
         el('div',{html:iniLockup(40),style:'justify-content:center;display:flex'}),
         el('div',{class:'cta'},
-          el('button',{class:'go',type:'button',onclick:()=>go('dash')},'Enter the registry'),
+          el('button',{class:'go',type:'button',onclick:()=>go(homeScreen())},'Enter the registry'),
           el('button',{class:'alt',type:'button',onclick:()=>go('model')},'Data model & governance'))))
   );
   setTimeout(()=>revealIn(node),30);
@@ -6664,7 +6684,7 @@ async function liveEnter(session){
   try{ await liveLoadCases(); }
   catch(e){ authMode='error'; authMsg='Signed in, but the registry could not be loaded: '+(e.message||e); go('auth'); return; }
   document.body.classList.remove('signedout');
-  paintWho(); paintSave(); go('dash');
+  paintWho(); paintSave(); go(homeScreen());
 }
 async function liveSignOut(){
   if(saveState.pending.size) await liveFlush();
@@ -7858,36 +7878,39 @@ function intakeEnrollBanner(){
 
 /* ============================ router ============================ */
 const SCREENS = {
-  pitch: {title:'MPSR', crumb:'The case for a motion preservation registry', icon:'info', nav:'The case', render:renderPitch},
-  dash:  {title:'Dashboard', crumb:'Site and registry-wide overview', icon:'dash', nav:'Overview', render:renderDashboard},
+  pitch: {title:'MPSR', crumb:'The case for a motion preservation registry', icon:'info', nav:'The case', render:renderPitch, extra:true},
+  dash:  {title:'Dashboard', crumb:'Site and registry-wide overview', icon:'dash', nav:'Overview', render:renderDashboard, iniOnly:true},
   cases: {title:'Patients', crumb:'Everyone enrolled in the registry', icon:'list', nav:'Patients', render:renderCases},
   case:  {title:'Patient record', crumb:'Choose a section, then the detail you need', icon:'list', hidden:true, render:renderCase},
   intake:{title:'Add patient', crumb:'From a photo, an EHR file, your voice or pasted text', icon:'tablet', nav:'Add patient', render:renderIntake},
   new:   {title:'Enroll case', crumb:'Operative record and construct builder', icon:'plus', nav:'Enroll case', render:renderNew},
-  risk:  {title:'Risk calculator', crumb:'Point-of-care prediction from the registry cohort', icon:'dash', nav:'Risk calculator', render:renderRisk},
-  radio: {title:'Radiographic', crumb:'Segmental motion, ossification, adjacent levels', icon:'xray', nav:'Radiographic', render:renderRadio},
-  proms: {title:'Follow-up', crumb:'Who needs questionnaires, and when', icon:'survey', nav:'Follow-up', render:renderProms},
-  quality:{title:'Data quality', crumb:'Queries, validation rules and audit trail', icon:'check', nav:'Data quality', render:renderQuality},
-  sites: {title:'Sites & screening', crumb:'Site scorecards, enrollment funnel and external linkage', icon:'cohort', nav:'Sites & screening', render:renderSites},
-  dose:  {title:'Motion & outcome', crumb:'Dose-response: does preserved motion protect the adjacent level?', icon:'dash', nav:'Motion & outcome', render:renderDose},
-  planner:{title:'Study planner', crumb:'Sample size, enrollment period and time to the answer', icon:'dash', nav:'Study planner', render:renderPlanner},
-  epro:  {title:'Patient portal', crumb:'What the patient receives, and the outreach ladder', icon:'survey', nav:'Patient portal', render:renderEpro},
-  cohort:{title:'Cohort query', crumb:'Investigator and sponsor view', icon:'cohort', nav:'Cohort query', render:renderCohort},
-  model: {title:'Data model', crumb:'Schema, standards, governance, build path', icon:'db', nav:'Data model', render:renderModel},
-  access:{title:'Indications & access', crumb:'Expanded indications, insurer decisions and setting of care', icon:'compare', nav:'Indications & access', render:renderAccess},
-  bench: {title:'Benchmarks', crumb:'Your results against the registry', icon:'dash', nav:'Benchmarks', render:renderBench},
-  reports:{title:'Reports & export', crumb:'Publication tables, methods text and de-identified data', icon:'survey', nav:'Reports & export', render:renderReports},
+  risk:  {title:'Risk calculator', crumb:'Point-of-care prediction from the registry cohort', icon:'dash', nav:'Risk calculator', render:renderRisk, extra:true},
+  radio: {title:'Radiographic', crumb:'Segmental motion, ossification, adjacent levels', icon:'xray', nav:'Radiographic', render:renderRadio, iniOnly:true},
+  proms: {title:'Follow-up', crumb:'Who needs questionnaires, and when', icon:'survey', nav:'Follow-up', render:renderProms, iniOnly:true},
+  quality:{title:'Data quality', crumb:'Queries, validation rules and audit trail', icon:'check', nav:'Data quality', render:renderQuality, iniOnly:true},
+  sites: {title:'Sites & screening', crumb:'Site scorecards, enrollment funnel and external linkage', icon:'cohort', nav:'Sites & screening', render:renderSites, iniOnly:true},
+  dose:  {title:'Motion & outcome', crumb:'Dose-response: does preserved motion protect the adjacent level?', icon:'dash', nav:'Motion & outcome', render:renderDose, extra:true},
+  planner:{title:'Study planner', crumb:'Sample size, enrollment period and time to the answer', icon:'dash', nav:'Study planner', render:renderPlanner, extra:true},
+  epro:  {title:'Patient portal', crumb:'What the patient receives, and the outreach ladder', icon:'survey', nav:'Patient portal', render:renderEpro, extra:true},
+  cohort:{title:'Cohort query', crumb:'Investigator and sponsor view', icon:'cohort', nav:'Cohort query', render:renderCohort, extra:true},
+  model: {title:'Data model', crumb:'Schema, standards, governance, build path', icon:'db', nav:'Data model', render:renderModel, extra:true},
+  access:{title:'Indications & access', crumb:'Expanded indications, insurer decisions and setting of care', icon:'compare', nav:'Indications & access', render:renderAccess, extra:true},
+  bench: {title:'Benchmarks', crumb:'Your results against the registry', icon:'dash', nav:'Benchmarks', render:renderBench, extra:true},
+  reports:{title:'Reports & export', crumb:'Publication tables, methods text and de-identified data', icon:'survey', nav:'Reports & export', render:renderReports, iniOnly:true},
   users: {title:'Users & access', crumb:'Approve accounts, assign sites, invite people', icon:'cohort', nav:'Users & access', render:renderUsers, iniOnly:true},
   auth:  {title:'Sign in', crumb:'', icon:'cohort', hidden:true, render:renderAuth},
   login: {title:'Switch account', crumb:'Choose who you are signed in as', icon:'cohort', hidden:true, render:renderLogin},
 };
+/* Surgeons and site staff see two screens. INI runs the registry from the admin
+   section. Analysis and pitch screens stay in the demo behind a switch that is
+   off by default. */
 const NAV_SECTIONS = [
-  {label:'Registry', keys:['dash','cases','intake','new']},
-  {label:'Follow-up', keys:['proms','radio','epro']},
-  {label:'Operations', keys:['quality','sites','users']},
-  {label:'More', more:true, keys:['reports','bench','risk','access','dose','cohort','planner','model','pitch']},
+  {label:'Patients', keys:['intake','cases']},
+  {label:'Registry admin', ini:true, keys:['dash','proms','radio','quality','sites','users','reports']},
+  {label:'Demo extras', extras:true, keys:['pitch','epro','bench','risk','access','dose','cohort','planner','model']},
 ];
-let navMoreOpen = (()=>{ try{ return localStorage.getItem('gsasg_nav_more')==='1'; }catch(e){ return false; } })();
+let demoExtras = (()=>{ try{ return localStorage.getItem('gsasg_demo_extras')==='1'; }catch(e){ return false; } })();
+const homeScreen = () => isINI()? 'dash' : 'cases';
 let current='pitch';
 function buildNav(){
   const box=$('#navlist'); box.innerHTML='';
@@ -7895,19 +7918,16 @@ function buildNav(){
   const oq=allQueries().filter(x=>x.status==='Open').length;
   const iq=intakeVisibleQueue().length;
   NAV_SECTIONS.forEach(sec=>{
-    if(sec.more){
-      const open = navMoreOpen || sec.keys.includes(current);
-      box.append(el('button',{class:'navgroup navmore',type:'button','aria-expanded':String(open),
-        onclick:()=>{ navMoreOpen=!open; try{ localStorage.setItem('gsasg_nav_more', navMoreOpen?'1':'0'); }catch(e){} buildNav(); },
-        html:`<span>${sec.label}</span><svg viewBox="0 0 12 12" fill="none"><path d="M4.5 2.5L8 6l-3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`}));
-      if(!open) return;
-    } else box.append(el('div',{class:'navgroup'},sec.label));
+    if(sec.ini && !isINI()) return;
+    if(sec.extras && !demoExtras && !sec.keys.includes(current)) return;
+    box.append(el('div',{class:'navgroup'},sec.label));
     sec.keys.forEach(k=>{
       const s=SCREENS[k];
       if(s.iniOnly && !isINI()) return;
-      box.append(el('button',{class:'navitem',type:'button','aria-current':String(current===k),
+      const label = k==='cases' && !isINI()? 'My patients' : s.nav;
+      box.append(el('button',{class:'navitem',type:'button','aria-current':String(current===k || (k==='cases' && (current==='case'||current==='new'))),
         onclick:()=>go(k),
-        html:ICON[s.icon]+`<span>${esc(s.nav)}</span>`
+        html:ICON[s.icon]+`<span>${esc(label)}</span>`
           +(k==='proms'&&q?`<span class="pill">${q}</span>`:'')
           +(k==='quality'&&oq?`<span class="pill">${oq}</span>`:'')
           +(k==='intake'&&iq?`<span class="pill" style="background:var(--s3)">${iq}</span>`:'')}));
@@ -7919,10 +7939,10 @@ function go(k){
   if(LIVE && !['pitch','auth'].includes(current) && !(liveProfile && liveProfile.role!=='pending')) current='auth';
   if(LIVE && current==='login') current='auth';
   if(current!=='auth') document.body.classList.remove('signedout');
-  if(SCREENS[current].iniOnly && !isINI()) current='dash';
+  if(SCREENS[current].iniOnly && !isINI()) current='cases';
   const s=SCREENS[current];
-  $('#scTitle').textContent = current==='case' && openCaseId ? openCaseId : s.title;
-  $('#scCrumb').textContent = s.crumb;
+  $('#scTitle').textContent = current==='case' && openCaseId ? openCaseId : current==='cases' && !isINI()? 'My patients' : s.title;
+  $('#scCrumb').textContent = current==='cases' && !isINI()? 'Patients at your site' : s.crumb;
   /* the landing page is its own header — the app chrome would only repeat it */
   $('.topbar').style.display = current==='pitch' ? 'none' : '';
   $('#content').style.maxWidth = current==='pitch' ? 'none' : '';
@@ -7955,6 +7975,8 @@ $('#themeBtn').addEventListener('click',()=>{
 });
 $('#brandGlyph').innerHTML = iniMark(34);
 $('#switchBtn').addEventListener('click',()=>go('login'));
+$('#extrasBtn').checked = demoExtras;
+$('#extrasBtn').addEventListener('change',e=>{ demoExtras=e.target.checked; try{ localStorage.setItem('gsasg_demo_extras', demoExtras?'1':'0'); }catch(_){} buildNav(); });
 applyScope(); paintWho();
 if(LIVE){
   sb = SupabaseLib.createClient(SB_CFG.url, SB_CFG.anonKey,

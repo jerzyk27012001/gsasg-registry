@@ -30,9 +30,12 @@ w.eval(`openCase('${ids[0]}')`);
 const pick=d.querySelector('.hubpick'); pick.value=ids[5]; pick.dispatchEvent(new w.Event('change'));
 ok(w.eval('openCaseId')===ids[5] && d.querySelector('.hubsum').textContent.includes(ids[5]), 'patient picker switches record');
 ok(w.eval(`caseHubJump('s_ae')`)===true && d.querySelector('.hubtitle').textContent==='Adverse events', 'jump link opens the right sub-section');
-ok(d.querySelector('.hubtile[aria-pressed="true"] h4').textContent==='Events & data quality', 'and highlights its tile');
+ok(d.querySelector('.hubtile[aria-pressed="true"] h4').textContent==='Events', 'and highlights its tile');
 ok(d.documentElement.getAttribute('data-theme')==='light', 'light theme by default');
-w.go('dash'); ok(!/Data model/.test(d.querySelector('#navlist').textContent), 'menu: extra screens tucked under More');
-w.go('model'); ok(/Data model/.test(d.querySelector('#navlist').textContent), 'More opens when you are on one of its screens');
+w.go('dash'); ok(!/Data model/.test(d.querySelector('#navlist').textContent), 'menu: demo extras hidden by default');
+w.go('model'); ok(/Data model/.test(d.querySelector('#navlist').textContent), 'demo extras section shows while on one of its screens');
+// re-opening the same sub-section still shows its content
+w.eval(`openCase('${ids[2]}')`); click(d.querySelectorAll('.hubtile')[1]); click(d.querySelectorAll('.hubtile')[0]); click(d.querySelectorAll('.hubtile')[1]);
+ok(d.querySelector('.hubbody').textContent.length>200, 'a section shows again after switching away and back');
 if(errors.length){ console.log(errors.join('\n')); fails++; }
 console.log(fails? `\n${fails} FAILED`:'\nHUB CHECKS PASS'); process.exit(fails?1:0);

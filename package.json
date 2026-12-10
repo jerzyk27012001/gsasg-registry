@@ -8,7 +8,8 @@
     "test:db": "node test/rls.test.mjs",
     "test:smoke": "node test/smoke.mjs",
     "test:intake": "node test/intake.test.mjs",
-    "test:hub": "node test/hub.test.mjs"
+    "test:hub": "node test/hub.test.mjs",
+    "test:menu": "node test/menu.test.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.2.17",
