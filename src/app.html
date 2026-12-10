@@ -3428,7 +3428,7 @@ function renderCase(){
   const tileBody = {
     profile: ()=>[line('Height', c.heightCm? c.heightCm+' cm' : null),
                   line('Weight/BMI', c.weightKg? `${c.weightKg} kg · BMI ${bmi??'—'}${band?' ('+band[0].toLowerCase()+')':''}` : null),
-                  line('Smoking', c.smoker? 'Current smoker' : 'Non-smoker')],
+                  line('Smoking', smokeLabel(c))],
     surgery: ()=>[line('Date', dateStr(c.date)), line('Levels', (c.construct.indexLevels||[]).join(', ')), line('Construct', c.construct.type)],
     visits:  ()=>[line('Last PROM', lp? TP[lp.k].label : null),
                   line('Change', dPrim!=null? (Math.round(dPrim)===0? 'No change from baseline' : `${Math.abs(Math.round(dPrim))}-point ${dPrim>0?'improvement':'worsening'}`) : null),
@@ -3550,7 +3550,7 @@ function renderCaseFull(){
             : el('span',{}, String(bmi), el('span',{class:'calc'},'calc'))),
           el('dt',{},'BMI category'), el('dd',{}, band
             ? el('span',{class:'st '+band[1]}, band[0]) : fval(null)),
-          el('dt',{},'Smoking'), el('dd',{}, fval(c.smoker?'Current smoker':'Non-smoker')),
+          el('dt',{},'Smoking'), el('dd',{}, fval(smokeLabel(c))),
           el('dt',{},'Diabetes'), el('dd',{}, fval(c.diabetes?'Yes':'No')),
           el('dt',{},'Osteoporosis'), el('dd',{}, fval(c.osteoporosis?'Yes':'No')),
           el('dt',{},'DEXA T-score'), el('dd',{}, fval(c.tScore)),
@@ -7176,6 +7176,7 @@ function newIntake(){
     timepoint:'Pre-op', studyDate:'', images:[], docs:[], auto:{}};
 }
 function intakeLoad(){ try{ const s=localStorage.getItem(INTAKE_CUR_KEY); const o=s&&JSON.parse(s); return o&&o.id? Object.assign(newIntake(), o) : null; }catch(e){ return null; } }
+function smokeLabel(c){ const t=(c.substances&&c.substances.tobacco&&c.substances.tobacco.status)||c.tobaccoStatus; return t==='Former'?'Former smoker':t==='Never'?'Never smoked':(t==='Current'||c.smoker)?'Current smoker':'Non-smoker'; }
 function intakeSave(){ try{ localStorage.setItem(INTAKE_CUR_KEY, JSON.stringify(intake)); }catch(e){} }
 function intakeQueue(){ try{ const q=JSON.parse(localStorage.getItem(INTAKE_Q_KEY)||'[]'); return Array.isArray(q)? q : []; }catch(e){ return []; } }
 function intakeQueueSet(q){ try{ localStorage.setItem(INTAKE_Q_KEY, JSON.stringify(q)); }catch(e){} }
@@ -8537,7 +8538,8 @@ function renderImport(){
       const miss = intakeMissing(it).map(x=>x[1]);
       const dupReg = it.name && it.dob ? findDuplicates({name:it.name, dob:it.dob}) : [];
       const dupFile = items.findIndex((o,j)=>j<i && o.name && o.name===it.name && o.dob===it.dob)>=0;
-      const dupQueue = intakeQueue().some(q=>q.name===it.name && q.dob===it.dob);
+      const nk = n => { const v=String(n||'').toLowerCase().replace(/[^a-z, ]/g,'').trim(); if(v.includes(',')){ const [l,f]=v.split(',').map(x=>x.trim()); return l+','+(f.split(/\s+/)[0]||''); } const w=v.split(/\s+/); return w.length>1 ? w[w.length-1]+','+w[0] : v; };
+      const dupQueue = intakeQueue().some(q=>nk(q.name)===nk(it.name) && q.dob===it.dob);
       if(!it.name) return {k:'skip', t:'No patient name — cannot import'};
       if(dupReg.length) return {k:'dup', t:'Already in the registry ('+dupReg[0].id+')'};
       if(dupQueue) return {k:'dup', t:'Already waiting in Add patient'};
