@@ -107,7 +107,7 @@ function renderIntake(){
     };
     const isPdfF = f => f.type==='application/pdf' || /\.pdf$/i.test(f.name||'');
     const isImgF = f => /^image\//.test(f.type||'') || /\.(jpe?g|png|heic|heif|webp)$/i.test(f.name||'');
-    const showProg = p => { prog.style.display=''; prog.firstChild.style.width = Math.max(4,Math.round(p*100))+'%'; };
+    const showProg = p => { prog.style.display=''; prog.firstChild.style.transform = `scaleX(${Math.max(.04,p)})`; };
     const hideProg = () => setTimeout(()=>{ prog.style.display='none'; }, 700);
     /* the text of one file */
     const fileText = async (file, label, onProg) => {

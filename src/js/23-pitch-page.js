@@ -14,6 +14,7 @@ function countUp(node,to,fmtFn){
 let pitchObs=null;
 function revealIn(root){
   if(pitchObs){ pitchObs.disconnect(); pitchObs=null; }
+  root.classList.add('rv-on');   /* content is hidden for the reveal only once this script runs */
   const fire = t=>{
     t.classList.add('in');
     t.querySelectorAll('[data-count]').forEach(n=>{
@@ -240,6 +241,7 @@ function renderPitch(){
           el('button',{class:'go',type:'button',onclick:()=>go(homeScreen())},'Enter the registry'),
           el('button',{class:'alt',type:'button',onclick:()=>go('model')},'Data model & governance'))))
   );
+  node.classList.add('rv-on');
   setTimeout(()=>revealIn(node),30);
   return node;
 }

@@ -156,7 +156,7 @@ function renderNew(){
     progTxt.innerHTML = miss.length
       ? `<b>${done} of ${total}</b> required fields complete`
       : `<b>All ${total} required fields complete</b>`;
-    progBar.style.width = (total? 100*done/total : 100)+'%';
+    progBar.style.transform = `scaleX(${total? done/total : 1})`;
     progBar.style.background = miss.length? 'var(--s1)' : 'var(--good,var(--s1))';
     nextBtn.style.display = miss.length? '' : 'none';
     savedTxt.textContent = saveDraftLocal()? 'Draft saved '+new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}) : '';

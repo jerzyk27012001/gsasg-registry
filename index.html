@@ -74,6 +74,7 @@ a{color:var(--s1)}
   color:var(--nav-muted);cursor:pointer;font-size:13.5px;
 }
 .navitem:hover{background:rgba(255,255,255,.055);color:var(--nav-ink)}
+.navitem:focus-visible{background:rgba(255,255,255,.055);color:var(--nav-ink);outline:2px solid #3fd7a7;outline-offset:-2px}
 .navitem[aria-current="true"]{background:rgba(255,255,255,.1);color:#fff;font-weight:550}
 .navitem svg{width:16px;height:16px;flex:0 0 16px;opacity:.9}
 .navitem .pill{margin-left:auto;background:var(--crit);color:#fff;font-size:10.5px;
@@ -467,10 +468,10 @@ table.tbl td.mono{font-variant-numeric:tabular-nums;font-size:12.5px}
 
 /* ============================ landing ============================ */
 .pitch{margin:-22px -26px -56px}
-.rv{opacity:0;transform:translateY(16px);transition:opacity .72s cubic-bezier(.22,.7,.3,1),transform .72s cubic-bezier(.22,.7,.3,1)}
-.rv.in{opacity:1;transform:none}
+.rv-on .rv{opacity:0;transform:translateY(16px);transition:opacity .72s cubic-bezier(.22,.7,.3,1),transform .72s cubic-bezier(.22,.7,.3,1)}
+.rv-on .rv.in{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){
-  .rv{opacity:1;transform:none;transition:none}
+  .rv-on .rv{opacity:1;transform:none;transition:none}
   .spinefig .upper,.spinefig .pulse{animation:none !important}
   .inilogo{clip-path:none !important;animation:none !important}
 }
@@ -518,6 +519,7 @@ table.tbl td.mono{font-variant-numeric:tabular-nums;font-size:12.5px}
 .hero .cta button{border-radius:3px;letter-spacing:.01em}
 .hero .cta .go{background:transparent;color:#3fd7a7;border-color:#3fd7a7}
 .hero .cta .go:hover{background:rgba(63,215,167,.12)}
+.hero .cta button:focus-visible{outline:2px solid #3fd7a7;outline-offset:3px}
 .hero .cta .alt{background:transparent;color:#a9c2c3;border-color:rgba(230,240,239,.26)}
 .hero .cta .alt:hover{background:rgba(230,240,239,.07);color:#fff}
 .hero .foot{margin-top:28px;font-size:11.5px;color:#60797c;letter-spacing:.04em}
@@ -560,7 +562,7 @@ table.tbl td.mono{font-variant-numeric:tabular-nums;font-size:12.5px}
 .enprog{flex:0 1 250px;min-width:170px;font-size:12.5px;color:var(--ink-2)}
 .enprog b{color:var(--ink)}
 .enprog .bar{height:6px;border-radius:3px;background:var(--grid);overflow:hidden;margin-top:6px}
-.enprog .bar i{display:block;height:100%;background:var(--s1);transition:width .25s}
+.enprog .bar i{display:block;height:100%;background:var(--s1);transform-origin:left;transform:scaleX(0);transition:transform .25s}
 .enbar .saved{font-size:11.5px;color:var(--muted);white-space:nowrap}
 .tocollect{border:1px solid var(--crit);border-left:4px solid var(--crit);border-radius:10px;padding:14px 16px;
   background:color-mix(in srgb,var(--crit) 7%,var(--surface))}
@@ -601,10 +603,10 @@ table.tbl td.mono{font-variant-numeric:tabular-nums;font-size:12.5px}
 .curvewrap{margin-top:30px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:20px 22px}
 .band.alt .curvewrap{background:var(--page)}
 .curvewrap svg{width:100%;height:auto;overflow:visible}
-.draw{stroke-dasharray:var(--len);stroke-dashoffset:var(--len);transition:stroke-dashoffset 2.1s cubic-bezier(.3,.6,.25,1) .25s}
-.in .draw{stroke-dashoffset:0}
-.fadein{opacity:0;transition:opacity .6s ease 1.5s}
-.in .fadein{opacity:1}
+.rv-on .draw{stroke-dasharray:var(--len);stroke-dashoffset:var(--len);transition:stroke-dashoffset 2.1s cubic-bezier(.3,.6,.25,1) .25s}
+.rv-on .in .draw{stroke-dashoffset:0}
+.rv-on .fadein{opacity:0;transition:opacity .6s ease 1.5s}
+.rv-on .in .fadein{opacity:1}
 
 .close{background:#081923;color:#e6f0ef;padding:52px;text-align:center}
 .close h2{color:#fff;font-size:25px;letter-spacing:-0.025em;font-weight:800}
@@ -715,7 +717,7 @@ body.ikfocus .burger{display:none !important}
 .ikdone .big{width:64px;height:64px;border-radius:50%;background:var(--s1);color:#fff;display:inline-flex;align-items:center;justify-content:center;margin-bottom:14px}
 .ikdone .big svg{width:34px;height:34px}
 .ikprog{height:6px;border-radius:3px;background:var(--grid);overflow:hidden;margin-top:10px}
-.ikprog i{display:block;height:100%;background:var(--s3);width:0;transition:width .3s}
+.ikprog i{display:block;height:100%;background:var(--s3);transform-origin:left;transform:scaleX(0);transition:transform .3s}
 
 .ptabs{display:flex;gap:4px;border-bottom:1px solid var(--border);overflow-x:auto}
 .ptabs button{background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;padding:10px 14px;font:inherit;font-size:14.5px;color:var(--ink-2);cursor:pointer;white-space:nowrap;display:flex;gap:8px;align-items:center}
@@ -751,7 +753,7 @@ body.patientview #content{max-width:560px;margin:0 auto}
 .svtop{margin-bottom:14px}
 .svorg{font-weight:650;font-size:15px;margin-bottom:8px}
 .svprog{height:6px;border-radius:3px;background:var(--grid);overflow:hidden}
-.svprog i{display:block;height:100%;background:var(--s1);transition:width .25s}
+.svprog i{display:block;height:100%;background:var(--s1);transform-origin:left}
 .svstep{font-size:12.5px;color:var(--muted);margin-top:6px}
 .svcard{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:22px 20px}
 .svcard h2{font-size:24px;margin:2px 0 8px;letter-spacing:-.01em}
@@ -862,6 +864,7 @@ body.patientview #content{max-width:560px;margin:0 auto}
 .hubnav button{display:block;width:100%;text-align:left;background:none;border:0;border-left:4px solid transparent;
   padding:11px 16px;font:inherit;font-size:15px;color:var(--ink);cursor:pointer}
 .hubnav button:hover{background:var(--surface-2)}
+.hubnav button:focus-visible{background:var(--surface-2);outline:2px solid var(--s1);outline-offset:-2px}
 .hubnav button[aria-current="true"]{background:color-mix(in srgb,var(--s1) 10%,var(--surface));border-left-color:var(--s1)}
 .hubtitle{font-size:28px;font-weight:650;letter-spacing:-.02em;margin:34px 0 16px;color:var(--ink)}
 .hubbody>.pgrid,.hubbody>div{margin-top:0}
@@ -4140,7 +4143,7 @@ function renderNew(){
     progTxt.innerHTML = miss.length
       ? `<b>${done} of ${total}</b> required fields complete`
       : `<b>All ${total} required fields complete</b>`;
-    progBar.style.width = (total? 100*done/total : 100)+'%';
+    progBar.style.transform = `scaleX(${total? done/total : 1})`;
     progBar.style.background = miss.length? 'var(--s1)' : 'var(--good,var(--s1))';
     nextBtn.style.display = miss.length? '' : 'none';
     savedTxt.textContent = saveDraftLocal()? 'Draft saved '+new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}) : '';
@@ -5174,6 +5177,7 @@ function countUp(node,to,fmtFn){
 let pitchObs=null;
 function revealIn(root){
   if(pitchObs){ pitchObs.disconnect(); pitchObs=null; }
+  root.classList.add('rv-on');   /* content is hidden for the reveal only once this script runs */
   const fire = t=>{
     t.classList.add('in');
     t.querySelectorAll('[data-count]').forEach(n=>{
@@ -5400,6 +5404,7 @@ function renderPitch(){
           el('button',{class:'go',type:'button',onclick:()=>go(homeScreen())},'Enter the registry'),
           el('button',{class:'alt',type:'button',onclick:()=>go('model')},'Data model & governance'))))
   );
+  node.classList.add('rv-on');
   setTimeout(()=>revealIn(node),30);
   return node;
 }
@@ -8007,7 +8012,7 @@ function renderIntake(){
     };
     const isPdfF = f => f.type==='application/pdf' || /\.pdf$/i.test(f.name||'');
     const isImgF = f => /^image\//.test(f.type||'') || /\.(jpe?g|png|heic|heif|webp)$/i.test(f.name||'');
-    const showProg = p => { prog.style.display=''; prog.firstChild.style.width = Math.max(4,Math.round(p*100))+'%'; };
+    const showProg = p => { prog.style.display=''; prog.firstChild.style.transform = `scaleX(${Math.max(.04,p)})`; };
     const hideProg = () => setTimeout(()=>{ prog.style.display='none'; }, 700);
     /* the text of one file */
     const fileText = async (file, label, onProg) => {
@@ -9078,7 +9083,7 @@ function renderSurvey(){
   }
   const pct = Math.round(100*st.step/steps.length);
   return el('div',{class:'sv'}, exit,
-    el('div',{class:'svtop'}, el('div',{class:'svorg'}, c.site), el('div',{class:'svprog'}, el('i',{style:`width:${pct}%`})),
+    el('div',{class:'svtop'}, el('div',{class:'svorg'}, c.site), el('div',{class:'svprog'}, el('i',{style:`transform:scaleX(${pct/100})`})),
       el('div',{class:'svstep'}, `${TP[st.k].label} check-in · question ${st.step+1} of ${steps.length}`)),
     el('div',{class:'svcard'},
       s.kind==='dis'? el('div',{class:'svsec'}, `Section ${s.i+1} of 10`) : null,

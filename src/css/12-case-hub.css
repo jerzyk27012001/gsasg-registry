@@ -24,6 +24,7 @@
 .hubnav button{display:block;width:100%;text-align:left;background:none;border:0;border-left:4px solid transparent;
   padding:11px 16px;font:inherit;font-size:15px;color:var(--ink);cursor:pointer}
 .hubnav button:hover{background:var(--surface-2)}
+.hubnav button:focus-visible{background:var(--surface-2);outline:2px solid var(--s1);outline-offset:-2px}
 .hubnav button[aria-current="true"]{background:color-mix(in srgb,var(--s1) 10%,var(--surface));border-left-color:var(--s1)}
 .hubtitle{font-size:28px;font-weight:650;letter-spacing:-.02em;margin:34px 0 16px;color:var(--ink)}
 .hubbody>.pgrid,.hubbody>div{margin-top:0}

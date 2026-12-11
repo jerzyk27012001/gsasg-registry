@@ -119,7 +119,7 @@ function renderSurvey(){
   }
   const pct = Math.round(100*st.step/steps.length);
   return el('div',{class:'sv'}, exit,
-    el('div',{class:'svtop'}, el('div',{class:'svorg'}, c.site), el('div',{class:'svprog'}, el('i',{style:`width:${pct}%`})),
+    el('div',{class:'svtop'}, el('div',{class:'svorg'}, c.site), el('div',{class:'svprog'}, el('i',{style:`transform:scaleX(${pct/100})`})),
       el('div',{class:'svstep'}, `${TP[st.k].label} check-in · question ${st.step+1} of ${steps.length}`)),
     el('div',{class:'svcard'},
       s.kind==='dis'? el('div',{class:'svsec'}, `Section ${s.i+1} of 10`) : null,

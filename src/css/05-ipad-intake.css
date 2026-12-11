@@ -98,7 +98,7 @@ body.ikfocus .burger{display:none !important}
 .ikdone .big{width:64px;height:64px;border-radius:50%;background:var(--s1);color:#fff;display:inline-flex;align-items:center;justify-content:center;margin-bottom:14px}
 .ikdone .big svg{width:34px;height:34px}
 .ikprog{height:6px;border-radius:3px;background:var(--grid);overflow:hidden;margin-top:10px}
-.ikprog i{display:block;height:100%;background:var(--s3);width:0;transition:width .3s}
+.ikprog i{display:block;height:100%;background:var(--s3);transform-origin:left;transform:scaleX(0);transition:transform .3s}
 
 .ptabs{display:flex;gap:4px;border-bottom:1px solid var(--border);overflow-x:auto}
 .ptabs button{background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;padding:10px 14px;font:inherit;font-size:14.5px;color:var(--ink-2);cursor:pointer;white-space:nowrap;display:flex;gap:8px;align-items:center}
