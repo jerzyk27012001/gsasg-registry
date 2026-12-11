@@ -25,6 +25,7 @@ No framework and no server are needed to work on it: edit a file in `src/`, run 
 | `config.json` | The Supabase project URL and publishable key. Both are public by design |
 | `vendor/supabase.bundle.js` | The Supabase client library (v2), bundled |
 | `supabase/schema.sql` | Database tables, access rules and audit trail. Paste into Supabase → SQL Editor and run |
+| `supabase/migration-*.sql` | Changes for a database created from an earlier `schema.sql`; run each once, in date order |
 | `test/` | Tests: jsdom tests per feature, database access rules on a real Postgres (PGlite), and an end-to-end browser run |
 
 `index.html`, `demo.html` and `dist/` are generated: edit `src/` instead. On GitHub Pages, `index.html` is the live registry (sign-in) and `demo.html` the clickable demo with synthetic data.

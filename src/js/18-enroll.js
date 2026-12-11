@@ -170,14 +170,14 @@ async function saveDraftAsCase(){
   const h=parseFloat(draft.heightCm)||null, w=parseFloat(draft.weightKg)||null;
   const opDate = draft.surgeryDate? new Date(draft.surgeryDate+'T12:00:00') : new Date();
   const nc = {
-    id: liveId || 'MPSR-'+String(1000+i),
+    id: liveId || 'GSASG-'+String(1000+i),
     name: draft.name || 'Unnamed patient',
     dob: draft.dob? new Date(draft.dob) : null,
     sex: draft.sexAtBirth==='Male'?'M':'F',
     heightCm:h, weightKg:w,
     ethnicity:draft.ethnicity||null, race:draft.race||null,
     education:draft.education||null, workType:draft.workType||null,
-    consent:{given:draft.consentSigned==='Yes', version:'MPSR-ICF v1.2', date:new Date(),
+    consent:{given:draft.consentSigned==='Yes', version:'GSASG-ICF v0.1', date:new Date(),
       imaging:draft.consentImaging==='Yes', industryShare:draft.consentIndustry==='Yes', recontactYears:10},
     mrn: draft.mrn || '•••'+ri(100,999), site:(draft.intakeMeta&&draft.intakeMeta.site&&SITES.includes(draft.intakeMeta.site))? draft.intakeMeta.site : SITES[0], surgeon:draft.doctorInCharge||SURGEONS[0],
     age: ageFromDob(draft.dob) ?? ri(32,64),

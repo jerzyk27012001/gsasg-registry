@@ -1,6 +1,6 @@
 /* ============================ router ============================ */
 const SCREENS = {
-  pitch: {title:'MPSR', crumb:'The case for a motion preservation registry', icon:'info', nav:'The case', render:renderPitch, extra:true},
+  pitch: {title:'GSASG Registry', crumb:'The case for a motion preservation registry', icon:'info', nav:'The case', render:renderPitch, extra:true},
   dash:  {title:'Dashboard', crumb:'Site and registry-wide overview', icon:'dash', nav:'Overview', render:renderDashboard, iniOnly:true},
   cases: {title:'Patients', crumb:'Everyone enrolled in the registry', icon:'list', nav:'Patients', render:renderCases},
   case:  {title:'Patient record', crumb:'Choose a section, then the detail you need', icon:'list', hidden:true, render:renderCase},

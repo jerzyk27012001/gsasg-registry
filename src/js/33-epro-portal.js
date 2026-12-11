@@ -39,7 +39,7 @@ function renderEpro(){
           el('div',{class:'pbody'},
             el('div',{class:'phead'},
               el('div',{class:'glyph',html:ICON.survey}),
-              el('b',{},'MPSR · 2-year check-in')),
+              el('b',{},'GSASG Registry · 2-year check-in')),
             el('div',{class:'bar'}, el('i',{style:'width:'+Math.max(pct0,6)+'%'})),
             el('h5',{},item.title),
             el('div',{class:'q'},item.q),

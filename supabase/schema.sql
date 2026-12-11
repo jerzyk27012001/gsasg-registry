@@ -114,7 +114,7 @@ $$;
 create or replace function public.next_case_id() returns text
   language sql volatile security definer set search_path = public as $$
   select case when public.my_role() in ('ini_admin','site_user')
-              then 'MPSR-' || nextval('public.case_number_seq')::text end
+              then 'GSASG-' || nextval('public.case_number_seq')::text end
 $$;
 
 -- ---------- new accounts ----------

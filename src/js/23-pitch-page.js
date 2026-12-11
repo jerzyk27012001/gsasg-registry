@@ -156,7 +156,7 @@ function renderPitch(){
         el('div',{class:'rv'},
           el('div',{html:iniLockup(46),style:'margin-bottom:30px'}),
           el('div',{class:'eyebrow'},'Research · Innovation · Education'),
-          el('h1',{html:'Global Spinal Arthroplasty Study Group<span class="thin">MPSR — the Motion Preservation Spine Registry</span>'}),
+          el('h1',{html:'Global Spinal Arthroplasty Study Group<span class="thin">The GSASG Registry for motion-preserving spine surgery</span>'}),
           el('div',{class:'rule'}),
           el('div',{class:'cta'},
             el('button',{class:'go',type:'button',onclick:()=>go(homeScreen())},'Enter the registry'),

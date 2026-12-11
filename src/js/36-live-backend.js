@@ -68,7 +68,7 @@ async function liveLoadCases(){
     ['meds','tests','aes','queries','audit','comorbidities','procedures','visitsExtra'].forEach(k=>{ if(!Array.isArray(c[k])) c[k]=c[k]||[]; });
     if(!c.proms) c.proms={}; if(!c.radio) c.radio={};
     if(/^DEMO-/.test(c.id) && !c.access){
-      const src = DEMO_CASES.find(d=>d.id==='MPSR-'+c.id.slice(5));
+      const src = DEMO_CASES.find(d=>d.id==='GSASG-'+c.id.slice(5));
       if(src){ ['access','periop','kyphosis','collapsedDisc','outsideCare'].forEach(k=>c[k]=JSON.parse(JSON.stringify(src[k])));
         if(liveProfile && liveProfile.role==='ini_admin') backfill.push(c); }
     }
@@ -250,7 +250,7 @@ function renderUsers(){
             await liveLoadCases(); toast('Demo patients removed'); go('users'); }}, demoConfirm? 'Tap again to remove them all' : 'Remove demo patients')
           : el('button',{class:'btn sm',type:'button',onclick:async e=>{
             e.target.disabled=true; e.target.textContent='Loading…';
-            const rows=DEMO_CASES.map(c=>{ const d=ser(c); const id='DEMO-'+c.id.replace('MPSR-',''); d.id=id; return {id, site:c.site, data:d}; });
+            const rows=DEMO_CASES.map(c=>{ const d=ser(c); const id='DEMO-'+c.id.replace('GSASG-',''); d.id=id; return {id, site:c.site, data:d}; });
             for(let k=0;k<rows.length;k+=40){
               const {error}=await sb.from('cases').insert(rows.slice(k,k+40));
               if(error){ toast('Stopped — '+error.message); break; }

@@ -987,10 +987,10 @@ html{-webkit-text-size-adjust:100%}
       <div class="mark">
         <span class="glyph" id="brandGlyph"></span>
         <div>
-          <div class="name">MPSR</div>
+          <div class="name">GSASG Registry</div>
         </div>
       </div>
-      <div class="sub">Motion Preservation Spine Registry<br><b>Institute of Neuro Innovation</b></div>
+      <div class="sub">Global Spinal Arthroplasty Study Group<br><b>Institute of Neuro Innovation</b></div>
     </div>
     <div id="navlist"></div>
     <div class="navfoot">
@@ -1055,7 +1055,7 @@ ${_}`}var O=class extends Error{constructor({message:e,code:t,cause:s,name:n}){v
 </script>
 <script>
 /* ===================================================================
-   MPSR prototype
+   GSASG Registry prototype
    No framework and no runtime dependencies. build.mjs joins every file in
    src/js/ in name order into one script, so all files share one scope.
    Synthetic data, deterministic seed.
@@ -1599,7 +1599,7 @@ function makeCase(i){
 
   let _site;
   const rec = {
-    id:'MPSR-'+String(1000+i),
+    id:'GSASG-'+String(1000+i),
     name: pick(FIRSTNAMES)+' '+pick(SURNAMES),
     dob, sex, heightCm, weightKg,
     sexAtBirth: sex==='F'?'Female':'Male',
@@ -1672,7 +1672,7 @@ function makeCase(i){
     race: pick([RACE[4],RACE[4],RACE[4],RACE[1],RACE[2],RACE[5],RACE[6]]),
     education: chance(.85)? pick(EDUCATION) : null,
     workType: chance(.9)? pick(WORK_TYPE) : null,
-    consent: {given:true, version:'MPSR-ICF v1.2', date:new Date(dt.getTime()-ri(3,30)*864e5),
+    consent: {given:true, version:'GSASG-ICF v0.1', date:new Date(dt.getTime()-ri(3,30)*864e5),
       imaging:true, industryShare:chance(.88), recontactYears:10},
     diabetes: chance(.14), osteoporosis: chance(.09),
     tScore: chance(.55)? +rr(-2.9,0.8).toFixed(1) : null,
@@ -4661,14 +4661,14 @@ async function saveDraftAsCase(){
   const h=parseFloat(draft.heightCm)||null, w=parseFloat(draft.weightKg)||null;
   const opDate = draft.surgeryDate? new Date(draft.surgeryDate+'T12:00:00') : new Date();
   const nc = {
-    id: liveId || 'MPSR-'+String(1000+i),
+    id: liveId || 'GSASG-'+String(1000+i),
     name: draft.name || 'Unnamed patient',
     dob: draft.dob? new Date(draft.dob) : null,
     sex: draft.sexAtBirth==='Male'?'M':'F',
     heightCm:h, weightKg:w,
     ethnicity:draft.ethnicity||null, race:draft.race||null,
     education:draft.education||null, workType:draft.workType||null,
-    consent:{given:draft.consentSigned==='Yes', version:'MPSR-ICF v1.2', date:new Date(),
+    consent:{given:draft.consentSigned==='Yes', version:'GSASG-ICF v0.1', date:new Date(),
       imaging:draft.consentImaging==='Yes', industryShare:draft.consentIndustry==='Yes', recontactYears:10},
     mrn: draft.mrn || '•••'+ri(100,999), site:(draft.intakeMeta&&draft.intakeMeta.site&&SITES.includes(draft.intakeMeta.site))? draft.intakeMeta.site : SITES[0], surgeon:draft.doctorInCharge||SURGEONS[0],
     age: ageFromDob(draft.dob) ?? ri(32,64),
@@ -5153,7 +5153,7 @@ function renderModel(){
             artificial facet replacement construct — reported by Ament, Petros, Gardner and Vokshoor in the
             <em>International Journal of Spine Surgery</em> for grade III spondylolisthesis — is a combined
             arthroplasty with no procedure code that describes it and no registry field that can hold it.
-            In MPSR it classifies automatically, counts two preserved motion segments and puts the levels above
+            In the GSASG Registry it classifies automatically, counts two preserved motion segments and puts the levels above
             and below under surveillance.`}))))
   );
 }
@@ -5316,7 +5316,7 @@ function renderPitch(){
         el('div',{class:'rv'},
           el('div',{html:iniLockup(46),style:'margin-bottom:30px'}),
           el('div',{class:'eyebrow'},'Research · Innovation · Education'),
-          el('h1',{html:'Global Spinal Arthroplasty Study Group<span class="thin">MPSR — the Motion Preservation Spine Registry</span>'}),
+          el('h1',{html:'Global Spinal Arthroplasty Study Group<span class="thin">The GSASG Registry for motion-preserving spine surgery</span>'}),
           el('div',{class:'rule'}),
           el('div',{class:'cta'},
             el('button',{class:'go',type:'button',onclick:()=>go(homeScreen())},'Enter the registry'),
@@ -6441,7 +6441,7 @@ function renderEpro(){
           el('div',{class:'pbody'},
             el('div',{class:'phead'},
               el('div',{class:'glyph',html:ICON.survey}),
-              el('b',{},'MPSR · 2-year check-in')),
+              el('b',{},'GSASG Registry · 2-year check-in')),
             el('div',{class:'bar'}, el('i',{style:'width:'+Math.max(pct0,6)+'%'})),
             el('h5',{},item.title),
             el('div',{class:'q'},item.q),
@@ -6989,7 +6989,7 @@ async function liveLoadCases(){
     ['meds','tests','aes','queries','audit','comorbidities','procedures','visitsExtra'].forEach(k=>{ if(!Array.isArray(c[k])) c[k]=c[k]||[]; });
     if(!c.proms) c.proms={}; if(!c.radio) c.radio={};
     if(/^DEMO-/.test(c.id) && !c.access){
-      const src = DEMO_CASES.find(d=>d.id==='MPSR-'+c.id.slice(5));
+      const src = DEMO_CASES.find(d=>d.id==='GSASG-'+c.id.slice(5));
       if(src){ ['access','periop','kyphosis','collapsedDisc','outsideCare'].forEach(k=>c[k]=JSON.parse(JSON.stringify(src[k])));
         if(liveProfile && liveProfile.role==='ini_admin') backfill.push(c); }
     }
@@ -7171,7 +7171,7 @@ function renderUsers(){
             await liveLoadCases(); toast('Demo patients removed'); go('users'); }}, demoConfirm? 'Tap again to remove them all' : 'Remove demo patients')
           : el('button',{class:'btn sm',type:'button',onclick:async e=>{
             e.target.disabled=true; e.target.textContent='Loading…';
-            const rows=DEMO_CASES.map(c=>{ const d=ser(c); const id='DEMO-'+c.id.replace('MPSR-',''); d.id=id; return {id, site:c.site, data:d}; });
+            const rows=DEMO_CASES.map(c=>{ const d=ser(c); const id='DEMO-'+c.id.replace('GSASG-',''); d.id=id; return {id, site:c.site, data:d}; });
             for(let k=0;k<rows.length;k+=40){
               const {error}=await sb.from('cases').insert(rows.slice(k,k+40));
               if(error){ toast('Stopped — '+error.message); break; }
@@ -9572,7 +9572,7 @@ function renderOutcomes(){
 
 /* ============================ router ============================ */
 const SCREENS = {
-  pitch: {title:'MPSR', crumb:'The case for a motion preservation registry', icon:'info', nav:'The case', render:renderPitch, extra:true},
+  pitch: {title:'GSASG Registry', crumb:'The case for a motion preservation registry', icon:'info', nav:'The case', render:renderPitch, extra:true},
   dash:  {title:'Dashboard', crumb:'Site and registry-wide overview', icon:'dash', nav:'Overview', render:renderDashboard, iniOnly:true},
   cases: {title:'Patients', crumb:'Everyone enrolled in the registry', icon:'list', nav:'Patients', render:renderCases},
   case:  {title:'Patient record', crumb:'Choose a section, then the detail you need', icon:'list', hidden:true, render:renderCase},

@@ -89,7 +89,7 @@
   }
   window.SupabaseLib = { createClient(){ return {
     from: table,
-    rpc(fn){ if(fn==='next_case_id'){ const p=me(); if(!p||p.role==='pending') return ok(null); const id='MPSR-'+(DB.seq++); persist(); return ok(id); } return err('no such function'); },
+    rpc(fn){ if(fn==='next_case_id'){ const p=me(); if(!p||p.role==='pending') return ok(null); const id='GSASG-'+(DB.seq++); persist(); return ok(id); } return err('no such function'); },
     auth: {
       getSession(){ return ok({session}); },
       onAuthStateChange(cb){ listeners.push(cb); return {data:{subscription:{unsubscribe(){}}}}; },

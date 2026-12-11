@@ -85,7 +85,7 @@ function renderModel(){
             artificial facet replacement construct — reported by Ament, Petros, Gardner and Vokshoor in the
             <em>International Journal of Spine Surgery</em> for grade III spondylolisthesis — is a combined
             arthroplasty with no procedure code that describes it and no registry field that can hold it.
-            In MPSR it classifies automatically, counts two preserved motion segments and puts the levels above
+            In the GSASG Registry it classifies automatically, counts two preserved motion segments and puts the levels above
             and below under surveillance.`}))))
   );
 }

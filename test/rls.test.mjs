@@ -45,17 +45,17 @@ ok(r.rows.find(x=>x.email==='x@example.com').role==='pending','uninvited sign-up
 
 console.log('\n2. Writing cases');
 const id1 = (await as(U.pi, ()=>q(`select public.next_case_id() as id`))).rows[0].id;
-ok(/^MPSR-\d+$/.test(id1),'INI gets a case number: '+id1);
+ok(/^GSASG-\d+$/.test(id1),'INI gets a case number: '+id1);
 await as(U.pi, ()=>q(`insert into public.cases(id,site,data) values($1,$2,'{"name":"A"}')`,[id1,NSG]));
 const id2 = (await as(U.lake, ()=>q(`select public.next_case_id() as id`))).rows[0].id;
 ok(id2!==id1,'site user gets a different number: '+id2);
 await as(U.lake, ()=>q(`insert into public.cases(id,site,data) values($1,$2,'{"name":"B"}')`,[id2,LAKE]));
 ok(true,'site user can enroll at own site');
-await expectErr(()=>as(U.lake, ()=>q(`insert into public.cases(id,site,data) values('MPSR-X',$1,'{}')`,[NSG])),
+await expectErr(()=>as(U.lake, ()=>q(`insert into public.cases(id,site,data) values('GSASG-X',$1,'{}')`,[NSG])),
   'site user cannot enroll at another site');
 r = (await as(U.stranger, ()=>q(`select public.next_case_id() as id`))).rows[0].id;
 ok(r===null,'pending user gets no case number');
-await expectErr(()=>as(U.stranger, ()=>q(`insert into public.cases(id,site,data) values('MPSR-Y',$1,'{}')`,[LAKE])),
+await expectErr(()=>as(U.stranger, ()=>q(`insert into public.cases(id,site,data) values('GSASG-Y',$1,'{}')`,[LAKE])),
   'pending user cannot enroll');
 
 console.log('\n3. Reading cases');

@@ -1,5 +1,5 @@
 /* ===================================================================
-   MPSR prototype
+   GSASG Registry prototype
    No framework and no runtime dependencies. build.mjs joins every file in
    src/js/ in name order into one script, so all files share one scope.
    Synthetic data, deterministic seed.

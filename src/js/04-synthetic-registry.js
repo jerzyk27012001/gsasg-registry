@@ -153,7 +153,7 @@ function makeCase(i){
 
   let _site;
   const rec = {
-    id:'MPSR-'+String(1000+i),
+    id:'GSASG-'+String(1000+i),
     name: pick(FIRSTNAMES)+' '+pick(SURNAMES),
     dob, sex, heightCm, weightKg,
     sexAtBirth: sex==='F'?'Female':'Male',
@@ -226,7 +226,7 @@ function makeCase(i){
     race: pick([RACE[4],RACE[4],RACE[4],RACE[1],RACE[2],RACE[5],RACE[6]]),
     education: chance(.85)? pick(EDUCATION) : null,
     workType: chance(.9)? pick(WORK_TYPE) : null,
-    consent: {given:true, version:'MPSR-ICF v1.2', date:new Date(dt.getTime()-ri(3,30)*864e5),
+    consent: {given:true, version:'GSASG-ICF v0.1', date:new Date(dt.getTime()-ri(3,30)*864e5),
       imaging:true, industryShare:chance(.88), recontactYears:10},
     diabetes: chance(.14), osteoporosis: chance(.09),
     tScore: chance(.55)? +rr(-2.9,0.8).toFixed(1) : null,
