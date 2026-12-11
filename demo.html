@@ -74,7 +74,7 @@ a{color:var(--s1)}
   color:var(--nav-muted);cursor:pointer;font-size:13.5px;
 }
 .navitem:hover{background:rgba(255,255,255,.055);color:var(--nav-ink)}
-.navitem:focus-visible{background:rgba(255,255,255,.055);color:var(--nav-ink);outline:2px solid #3fd7a7;outline-offset:-2px}
+.navitem:focus-visible{outline:none;box-shadow:inset 0 0 0 2px rgba(63,215,167,.75);color:var(--nav-ink)}
 .navitem[aria-current="true"]{background:rgba(255,255,255,.1);color:#fff;font-weight:550}
 .navitem svg{width:16px;height:16px;flex:0 0 16px;opacity:.9}
 .navitem .pill{margin-left:auto;background:var(--crit);color:#fff;font-size:10.5px;
@@ -519,7 +519,7 @@ table.tbl td.mono{font-variant-numeric:tabular-nums;font-size:12.5px}
 .hero .cta button{border-radius:3px;letter-spacing:.01em}
 .hero .cta .go{background:transparent;color:#3fd7a7;border-color:#3fd7a7}
 .hero .cta .go:hover{background:rgba(63,215,167,.12)}
-.hero .cta button:focus-visible{outline:2px solid #3fd7a7;outline-offset:3px}
+.hero .cta button:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(63,215,167,.35)}
 .hero .cta .alt{background:transparent;color:#a9c2c3;border-color:rgba(230,240,239,.26)}
 .hero .cta .alt:hover{background:rgba(230,240,239,.07);color:#fff}
 .hero .foot{margin-top:28px;font-size:11.5px;color:#60797c;letter-spacing:.04em}
@@ -864,7 +864,7 @@ body.patientview #content{max-width:560px;margin:0 auto}
 .hubnav button{display:block;width:100%;text-align:left;background:none;border:0;border-left:4px solid transparent;
   padding:11px 16px;font:inherit;font-size:15px;color:var(--ink);cursor:pointer}
 .hubnav button:hover{background:var(--surface-2)}
-.hubnav button:focus-visible{background:var(--surface-2);outline:2px solid var(--s1);outline-offset:-2px}
+.hubnav button:focus-visible{outline:none;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--s1) 55%,transparent)}
 .hubnav button[aria-current="true"]{background:color-mix(in srgb,var(--s1) 10%,var(--surface));border-left-color:var(--s1)}
 .hubtitle{font-size:28px;font-weight:650;letter-spacing:-.02em;margin:34px 0 16px;color:var(--ink)}
 .hubbody>.pgrid,.hubbody>div{margin-top:0}

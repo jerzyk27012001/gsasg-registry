@@ -51,7 +51,7 @@
 .hero .cta button{border-radius:3px;letter-spacing:.01em}
 .hero .cta .go{background:transparent;color:#3fd7a7;border-color:#3fd7a7}
 .hero .cta .go:hover{background:rgba(63,215,167,.12)}
-.hero .cta button:focus-visible{outline:2px solid #3fd7a7;outline-offset:3px}
+.hero .cta button:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(63,215,167,.35)}
 .hero .cta .alt{background:transparent;color:#a9c2c3;border-color:rgba(230,240,239,.26)}
 .hero .cta .alt:hover{background:rgba(230,240,239,.07);color:#fff}
 .hero .foot{margin-top:28px;font-size:11.5px;color:#60797c;letter-spacing:.04em}
