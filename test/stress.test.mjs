@@ -24,7 +24,7 @@ const C = [
   ['weightKg','She weighs 142 pounds.','64.4'], ['weightKg','weighs about 142 lbs','64.4'],
   ['weightKg','Wt (lb): 142','64.4'], ['weightKg','Weight (kg): 64.4','64.4'], ['weightKg','Weight\t142 lb','64.4'],
   ['weightKg','Wt: 142#','64.4'], ['weightKg','Body weight 64.4 kg','64.4'], ['weightKg','Weight: 64.4kg','64.4'],
-  ['weightKg','Wt 142 Ib','64.4'], ['weightKg','Wt 142 1b','64.4'], ['weightKg','Wt. 142 lb.','64.4'],
+  ['weightKg','Wt 142 Ib','64.4'], ['weightKg','Wt 142 |b','64.4'], ['weightKg','Wt 142 Ilb','64.4'], ['weightKg','Vitals: Ht 5’5” Wt 142 lb BMI 23.6','64.4'], ['weightKg','Wt 142 1b','64.4'], ['weightKg','Wt. 142 lb.','64.4'],
   ['weightKg','Weight: 142','64.4'], ['weightKg','Vitals: Ht 165 cm, Wt 64 kg, BMI 23.5','64.0'],
   ['weightKg','Height 5\'5" Weight 142 lbs BMI 23.6','64.4'], ['weightKg','Wt: 142.4 lb','64.6'],
   // ---------------- height ----------------

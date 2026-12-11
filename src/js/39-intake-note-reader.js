@@ -101,7 +101,7 @@ function ikParse(text){
     put('heightCm',((+m[1])*12*2.54).toFixed(1),m[0]);
   }
   /* weight: 142 lb, 142 lb 3 oz, 64 kg, 142#, "Wt (lb): 142", "weighs 142 pounds", unitless */
-  const LB='(lbs?|[1I]bs?|pounds|#|kg|kilograms?)';
+  const LB='(lbs?|[1I|]l?bs?|pounds|#|kg|kilograms?)';
   const toKg=(v,u,oz)=> /^k/i.test(u||'')? v : (v+(oz||0)/16)*0.45359237;
   if((m=lab(/\b(?:weight|wt)\.?\s*\((lbs?|kg)\)\s*[:\-]?\s*(\d{2,3}(?:\.\d+)?)/i))){
     const kg=toKg(+m[2],m[1]); if(kg>25&&kg<300) put('weightKg',kg.toFixed(1),m[0]);

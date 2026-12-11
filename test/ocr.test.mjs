@@ -26,5 +26,10 @@ ok(o.ebl==='<50' && o.ioComp==='None' && o.losNights==='1', 'poor photo of the o
 ok(!o.name || !/\d/.test(o.name), 'a garbled name ("Jane O08") is left blank, not filled', JSON.stringify(o.name));
 ok(w.eval(`ikOcrFix('PMH: HIN, GERD. No OM. Email: jane.doe. demo@example.com')`)==='PMH: HTN, GERD. No DM. Email: jane.doe.demo@example.com', 'image-reading slips fixed');
 ok(w.eval(`ikOcrFix('Wt 142 1b, D0B: 03/14/1968, ¢5-6')`)==='Wt 142 lb, DOB: 03/14/1968, C5-6', 'more slips: 1b, D0B, ¢');
+// PDF pieces are joined by position: touching pieces with nothing, columns with a gap
+const join = w.eval('ikPdfJoin');
+const P = (s,x,y,w2) => ({str:s, transform:[10,0,0,10,x,y], width:w2});
+ok(join([P('W',40,700,6),P('t 14',46,700,24),P('2 lb',70,700,24),P('BMI 23.6',130,700,48)])==='Wt 142 lb  BMI 23.6', 'PDF pieces split inside a word are joined back', JSON.stringify(join([P('W',40,700,6),P('t 14',46,700,24),P('2 lb',70,700,24),P('BMI 23.6',130,700,48)])));
+ok(join([P('Ht 5’5”',40,700,42),P('Wt',90,700,12),P('142 lb',40,686,36)])==='Ht 5’5” Wt\n142 lb', 'a normal gap is one space, a step down a new line');
 if(errors.length){ console.log(errors.join('\n')); fails++; }
 console.log(fails? `\n${fails} FAILED`:'\nOCR CHECKS PASS'); process.exit(fails?1:0);

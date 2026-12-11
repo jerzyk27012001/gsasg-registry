@@ -7339,7 +7339,7 @@ function ikParse(text){
     put('heightCm',((+m[1])*12*2.54).toFixed(1),m[0]);
   }
   /* weight: 142 lb, 142 lb 3 oz, 64 kg, 142#, "Wt (lb): 142", "weighs 142 pounds", unitless */
-  const LB='(lbs?|[1I]bs?|pounds|#|kg|kilograms?)';
+  const LB='(lbs?|[1I|]l?bs?|pounds|#|kg|kilograms?)';
   const toKg=(v,u,oz)=> /^k/i.test(u||'')? v : (v+(oz||0)/16)*0.45359237;
   if((m=lab(/\b(?:weight|wt)\.?\s*\((lbs?|kg)\)\s*[:\-]?\s*(\d{2,3}(?:\.\d+)?)/i))){
     const kg=toKg(+m[2],m[1]); if(kg>25&&kg<300) put('weightKg',kg.toFixed(1),m[0]);
@@ -7767,9 +7767,34 @@ function ikOcrFix(text){
     .replace(/\bH[I1l|]N\b/g,'HTN').replace(/\bHT[MH]\b/g,'HTN')
     .replace(/\b(no|denies|PMH:?|hx of|history of)\s+[O0]M(2?)\b/gi,(x,a,b)=>a+' DM'+b).replace(/\b[O0]M2\b/g,'DM2').replace(/\bT2[O0]M\b/g,'T2DM')
     .replace(/\b[DJ][O0]B\b/g,'DOB').replace(/\bM[R]N\b/g,'MRN').replace(/\bE[B8]L\b/g,'EBL')
-    .replace(/(\d)\s?[1I]bs?\b/g,'$1 lb')
+    .replace(/(\d)\s?[1I|]l?bs?\b/g,'$1 lb')
     .replace(/([A-Za-z0-9._%+\-])\.\s+([A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,})/g,'$1.$2')
     .replace(/([A-Za-z0-9._%+\-]+)\s+@\s*([A-Za-z0-9.\-]+\.[A-Za-z]{2,})/g,'$1@$2');
+}
+/* Join the text pieces of a PDF page by where they sit. Many PDFs (Google Docs,
+   Word, EHR printouts) split one word or number into several pieces, so pieces
+   that touch are joined directly, a normal gap becomes one space, a wide gap
+   (between columns) two spaces, and a step down the page a new line. */
+function ikPdfJoin(items){
+  const its = items.filter(it=>it && typeof it.str==='string' && it.transform)
+    .map(it=>({s:it.str, x:it.transform[4], y:it.transform[5], w:it.width||0,
+      fs: Math.abs(it.transform[3]) || Math.abs(it.transform[0]) || 10, eol: !!it.hasEOL}));
+  let out='', last=null;
+  for(const it of its){
+    if(last){
+      const fs = Math.max(4, Math.min(last.fs, it.fs) || 10);
+      if(Math.abs(it.y-last.y) > fs*0.5) out += '\n';
+      else {
+        const gap = it.x - (last.x + last.w);
+        if(gap > fs*1.5) out += '  ';
+        else if(gap > fs*0.15 && !/\s$/.test(out) && !/^\s/.test(it.s)) out += ' ';
+      }
+    }
+    out += it.s;
+    if(it.s || it.w) last = it;
+    if(it.eol && !it.s) { out += '\n'; last = null; }
+  }
+  return out.replace(/[ \t]+\n/g,'\n');
 }
 async function ikPdf(file, onProg){
   const base='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/';
@@ -7778,11 +7803,8 @@ async function ikPdf(file, onProg){
   const doc = await pdfjs.getDocument({data:await ikBuf(file)}).promise;
   let s='';
   for(let i=1;i<=Math.min(doc.numPages,8);i++){
-    const p=await doc.getPage(i); const c=await p.getTextContent(); let lastY=null;
-    c.items.forEach(it=>{ const y=it.transform[5];
-      if(lastY!==null) s += Math.abs(y-lastY)>2? '\n' : '  ';
-      s += it.str; lastY=y; });
-    s+='\n';
+    const p=await doc.getPage(i); const c=await p.getTextContent();
+    s += ikPdfJoin(c.items) + '\n';
   }
   if(s.replace(/\s/g,'').length>=40) return s;
   /* a scanned PDF has no text layer: render page 1 and read it */
