@@ -9,6 +9,7 @@
     "pretest": "node build.mjs",
     "test": "node test/smoke.mjs && node test/hub.test.mjs && node test/intake.test.mjs && node test/menu.test.mjs && node test/enroll.test.mjs && node test/surgery.test.mjs && node test/import.test.mjs && node test/epro.test.mjs && node test/viewer.test.mjs && node test/sponsor.test.mjs && node test/outcomes.test.mjs && node test/demo-names.test.mjs && node test/janedoe.test.mjs && STRESS_FLOOR=100 node test/stress.test.mjs && node test/stress-holdout.mjs && node test/ocr.test.mjs",
     "test:db": "node test/rls.test.mjs",
+    "test:gateway": "python3 gateway/test/render_films.py dist/app.html /tmp/gw/png && rm -rf /tmp/gw/work && python3 gateway/test/test_gateway.py /tmp/gw/png /tmp/gw/work",
     "test:smoke": "node test/smoke.mjs",
     "test:intake": "node test/intake.test.mjs",
     "test:hub": "node test/hub.test.mjs",

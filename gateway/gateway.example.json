@@ -1,0 +1,9 @@
+{
+  "pacs_host": "pacs.example.org",
+  "pacs_port": 104,
+  "pacs_aet": "HOSPITAL_PACS",
+  "local_aet": "GSASG_GW",
+  "secret": "replace-with-a-long-random-string-kept-on-this-machine",
+  "modalities": ["CR", "DX"],
+  "ocr": true
+}
